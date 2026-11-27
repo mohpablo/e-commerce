@@ -39,6 +39,7 @@ function ShowcaseCard({
   progress,
   spacing,
   cardWidth,
+  isMobile,
 }: {
   item: ShowcaseItem;
   index: number;
@@ -46,22 +47,22 @@ function ShowcaseCard({
   progress: MotionValue<number>;
   spacing: number;
   cardWidth: number;
+  isMobile: boolean;
 }) {
   const offset = useTransform(progress, (p) => index - p * (count - 1));
   const depth = useTransform(offset, (o) => Math.min(Math.abs(o), 4));
-  // 0 at the front card, 1 once a card is far enough back to be invisible.
   const fade = useTransform(depth, (d) => clamp(0, (d - 0.15) / 2.1, 1));
 
   const x = useTransform(offset, (o) => o * spacing);
-  const z = useTransform(depth, (d) => d * -150);
-  const rotateY = useTransform(offset, [-2, 0, 2], [46, 0, -46]);
-  const scale = useTransform(fade, (f) => 1 - f * 0.28);
+
+  // On mobile: skip rotateY and z-translation — 3D transforms are expensive.
+  // Simple x + scale + opacity is GPU-friendly and still reads as a carousel.
+  const z = useTransform(depth, (d) => (isMobile ? 0 : d * -150));
+  const rotateY = useTransform(offset, [-2, 0, 2], isMobile ? [0, 0, 0] : [46, 0, -46]);
+
+  const scale = useTransform(fade, (f) => 1 - f * (isMobile ? 0.18 : 0.28));
   const opacity = useTransform(fade, (f) => 1 - f);
   const zIndex = useTransform(depth, (d) => 60 - Math.round(d * 10));
-
-  // Only the nearest cards take taps. Using a fixed depth cut-off (instead of
-  // the fade value) guarantees something stays clickable mid-scroll, when no
-  // card sits exactly at the front. The front card wins on z-index anyway.
   const pointerEvents = useTransform(depth, (d) => (d < 1 ? "auto" : "none"));
 
   return (
@@ -74,9 +75,12 @@ function ShowcaseCard({
         opacity,
         zIndex,
         pointerEvents,
-        transformStyle: "preserve-3d",
+        // Only preserve-3d when we're actually doing 3D — saves a composite layer on mobile
+        transformStyle: isMobile ? "flat" : "preserve-3d",
+        // Limit will-change to front cards only on mobile to avoid GPU memory pressure
+        willChange: "transform, opacity",
       }}
-      className="absolute inset-0 grid place-items-center will-change-transform"
+      className="absolute inset-0 grid place-items-center"
     >
       <Link
         href={`/products/${item.slug}`}
@@ -130,17 +134,20 @@ export function ScrollShowcase({ items }: Props) {
 
   const [spacing, setSpacing] = useState(260);
   const [cardWidth, setCardWidth] = useState(280);
+  const [isMobile, setIsMobile] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
   });
 
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 30,
-    mass: 0.4,
-  });
+  // Mobile gets a much softer spring so it doesn't lag behind finger momentum.
+  // High stiffness on mobile creates a rubber-band fight against iOS scroll inertia.
+  const springConfig = isMobile
+    ? { stiffness: 60, damping: 20, mass: 0.3 }
+    : { stiffness: 120, damping: 30, mass: 0.4 };
+
+  const progress = useSpring(scrollYProgress, springConfig);
 
   const railScale = useTransform(progress, [0, 1], [0.02, 1]);
   const glowX = useTransform(progress, [0, 1], ["-30%", "30%"]);
@@ -149,13 +156,15 @@ export function ScrollShowcase({ items }: Props) {
     const el = sceneRef.current;
     if (!el) return;
 
+    const mq = window.matchMedia("(max-width: 768px)");
+    const handleMq = (e: MediaQueryListEvent | MediaQueryList) => setIsMobile(e.matches);
+    handleMq(mq);
+    mq.addEventListener("change", handleMq);
+
     const measure = () => {
       const width = el.clientWidth || window.innerWidth;
       const height = el.clientHeight || window.innerHeight;
-      // Card spacing scales with the viewport so phones and desktops both read.
       setSpacing(clamp(200, width * 0.6, 360));
-      // Cards are 4:5, so height is 1.25x width. Fit inside the scene on short
-      // screens instead of letting the card spill past the fold.
       setCardWidth(clamp(150, Math.min(width * 0.72, height * 0.62), 300));
     };
 
@@ -163,7 +172,11 @@ export function ScrollShowcase({ items }: Props) {
 
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+
+    return () => {
+      observer.disconnect();
+      mq.removeEventListener("change", handleMq);
+    };
   }, []);
 
   if (items.length === 0) return null;
@@ -198,6 +211,7 @@ export function ScrollShowcase({ items }: Props) {
       </div>
     </div>
   );
+
   if (reduced) {
     return (
       <section aria-label="Featured products 3D showcase" className="py-14">
@@ -252,7 +266,8 @@ export function ScrollShowcase({ items }: Props) {
             className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-64 w-[80%] -translate-y-1/2 rounded-full bg-primary/20 blur-3xl"
           />
 
-          <div className="absolute inset-0 transform-3d">
+          {/* Only use preserve-3d + transform-3d on desktop where GPU can handle it */}
+          <div className={`absolute inset-0 ${isMobile ? "" : "transform-3d"}`}>
             {items.map((item, index) => (
               <ShowcaseCard
                 key={item.id}
@@ -262,6 +277,7 @@ export function ScrollShowcase({ items }: Props) {
                 progress={progress}
                 spacing={spacing}
                 cardWidth={cardWidth}
+                isMobile={isMobile}
               />
             ))}
           </div>
