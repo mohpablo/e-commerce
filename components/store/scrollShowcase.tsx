@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   motion,
   useReducedMotion,
@@ -32,6 +32,22 @@ type Props = {
 const clamp = (min: number, value: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
+const MOBILE_QUERY = "(max-width: 768px), (pointer: coarse)";
+
+function subscribeMobile(onChange: () => void) {
+  const mq = window.matchMedia(MOBILE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function useIsMobile() {
+  return useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  );
+}
+
 function ShowcaseCard({
   item,
   index,
@@ -50,34 +66,37 @@ function ShowcaseCard({
   isMobile: boolean;
 }) {
   const offset = useTransform(progress, (p) => index - p * (count - 1));
-  const depth = useTransform(offset, (o) => Math.min(Math.abs(o), 4));
-  const fade = useTransform(depth, (d) => clamp(0, (d - 0.15) / 2.1, 1));
 
-  const x = useTransform(offset, (o) => o * spacing);
-
-  // On mobile: skip rotateY and z-translation — 3D transforms are expensive.
-  // Simple x + scale + opacity is GPU-friendly and still reads as a carousel.
-  const z = useTransform(depth, (d) => (isMobile ? 0 : d * -150));
-  const rotateY = useTransform(offset, [-2, 0, 2], isMobile ? [0, 0, 0] : [46, 0, -46]);
-
-  const scale = useTransform(fade, (f) => 1 - f * (isMobile ? 0.18 : 0.28));
-  const opacity = useTransform(fade, (f) => 1 - f);
-  const zIndex = useTransform(depth, (d) => 60 - Math.round(d * 10));
-  const pointerEvents = useTransform(depth, (d) => (d < 1 ? "auto" : "none"));
+  // One transform string instead of x/z/rotateY/scale: fewer values to
+  // recompute on every scroll frame.
+  const transform = useTransform(offset, (o) => {
+    const d = Math.min(Math.abs(o), 4);
+    const f = clamp(0, (d - 0.15) / 2.1, 1);
+    const x = o * spacing;
+    if (isMobile) {
+      return `translate3d(${x}px,0,0) scale(${1 - f * 0.18})`;
+    }
+    const rotate = -clamp(-2, o, 2) * 23;
+    return `translate3d(${x}px,0,${-d * 150}px) rotateY(${rotate}deg) scale(${1 - f * 0.28})`;
+  });
+  const opacity = useTransform(offset, (o) => {
+    const d = Math.min(Math.abs(o), 4);
+    return 1 - clamp(0, (d - 0.15) / 2.1, 1);
+  });
+  const zIndex = useTransform(offset, (o) => 60 - Math.round(Math.min(Math.abs(o), 4) * 10));
+  // Fully faded cards are removed from compositing; only nearby cards take taps.
+  const visibility = useTransform(offset, (o) => (Math.abs(o) > 2.3 ? "hidden" : "visible"));
+  const pointerEvents = useTransform(offset, (o) => (Math.abs(o) < 1 ? "auto" : "none"));
 
   return (
     <motion.div
       style={{
-        x,
-        z,
-        rotateY,
-        scale,
+        transform,
         opacity,
         zIndex,
+        visibility,
         pointerEvents,
-        // Only preserve-3d when we're actually doing 3D — saves a composite layer on mobile
         transformStyle: isMobile ? "flat" : "preserve-3d",
-        // Limit will-change to front cards only on mobile to avoid GPU memory pressure
         willChange: "transform, opacity",
       }}
       className="absolute inset-0 grid place-items-center"
@@ -85,7 +104,7 @@ function ShowcaseCard({
       <Link
         href={`/products/${item.slug}`}
         style={{ width: cardWidth }}
-        className="group relative block overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[0_40px_80px_-40px_rgb(0_0_0/0.45)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="group relative block overflow-hidden rounded-3xl border border-border/70 bg-card shadow-md md:shadow-[0_40px_80px_-40px_rgb(0_0_0/0.45)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <div className="relative aspect-4/5 overflow-hidden bg-muted">
           {item.image ? (
@@ -94,7 +113,7 @@ function ShowcaseCard({
               alt={item.image.alt ?? item.name}
               fill
               sizes="(max-width: 640px) 72vw, 300px"
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              className="object-cover md:transition-transform md:duration-700 md:group-hover:scale-105"
             />
           ) : (
             <div className="size-full bg-linear-to-br from-muted via-card to-accent/70" />
@@ -102,7 +121,7 @@ function ShowcaseCard({
 
           <Badge
             variant="secondary"
-            className="absolute left-3 top-3 rounded-full border border-border/60 bg-background/90 backdrop-blur"
+            className="absolute left-3 top-3 rounded-full border border-border/60 bg-background/90 md:backdrop-blur"
           >
             {String(index + 1).padStart(2, "0")}
           </Badge>
@@ -134,20 +153,21 @@ export function ScrollShowcase({ items }: Props) {
 
   const [spacing, setSpacing] = useState(260);
   const [cardWidth, setCardWidth] = useState(280);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
   });
 
-  // Mobile gets a much softer spring so it doesn't lag behind finger momentum.
-  // High stiffness on mobile creates a rubber-band fight against iOS scroll inertia.
-  const springConfig = isMobile
-    ? { stiffness: 60, damping: 20, mass: 0.3 }
-    : { stiffness: 120, damping: 30, mass: 0.4 };
-
-  const progress = useSpring(scrollYProgress, springConfig);
+  // Native touch momentum is already smooth. A JS spring on top only adds lag,
+  // so mobile reads scroll progress directly.
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    mass: 0.4,
+  });
+  const progress = isMobile ? scrollYProgress : smooth;
 
   const railScale = useTransform(progress, [0, 1], [0.02, 1]);
   const glowX = useTransform(progress, [0, 1], ["-30%", "30%"]);
@@ -155,11 +175,6 @@ export function ScrollShowcase({ items }: Props) {
   useEffect(() => {
     const el = sceneRef.current;
     if (!el) return;
-
-    const mq = window.matchMedia("(max-width: 768px)");
-    const handleMq = (e: MediaQueryListEvent | MediaQueryList) => setIsMobile(e.matches);
-    handleMq(mq);
-    mq.addEventListener("change", handleMq);
 
     const measure = () => {
       const width = el.clientWidth || window.innerWidth;
@@ -173,10 +188,7 @@ export function ScrollShowcase({ items }: Props) {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
 
-    return () => {
-      observer.disconnect();
-      mq.removeEventListener("change", handleMq);
-    };
+    return () => observer.disconnect();
   }, []);
 
   if (items.length === 0) return null;
@@ -251,7 +263,7 @@ export function ScrollShowcase({ items }: Props) {
     <section
       ref={trackRef}
       aria-label="Featured products 3D showcase"
-      className="relative h-[240vh]"
+      className="relative h-[240svh]"
     >
       <div className="sticky top-16 flex h-[calc(100svh-4rem)] flex-col overflow-hidden pt-6 sm:pt-10">
         {heading}
@@ -263,14 +275,14 @@ export function ScrollShowcase({ items }: Props) {
           <motion.div
             aria-hidden="true"
             style={{ x: glowX }}
-            className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-64 w-[80%] -translate-y-1/2 rounded-full bg-primary/20 blur-3xl"
+            className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-64 w-[80%] -translate-y-1/2 rounded-full hidden bg-primary/20 blur-3xl md:block"
           />
 
           {/* Only use preserve-3d + transform-3d on desktop where GPU can handle it */}
           <div className={`absolute inset-0 ${isMobile ? "" : "transform-3d"}`}>
             {items.map((item, index) => (
               <ShowcaseCard
-                key={item.id}
+                key={`${item.id}-${isMobile}`}
                 item={item}
                 index={index}
                 count={items.length}
