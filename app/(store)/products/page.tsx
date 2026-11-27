@@ -4,6 +4,7 @@ import { ProductSortSelect } from "@/components/products/productSort";
 import { ProductsResults } from "@/components/products/productsResults";
 import { ProductsGridSkeleton } from "@/components/products/productsGridSkeleton";
 import { SearchForm } from "@/components/common/searchForm";
+import { Reveal } from "@/components/store/reveal";
 
 type SearchParams = Promise<{
   page?: string;
@@ -24,70 +25,56 @@ export default async function ProductsPage({
     <main className="min-h-screen">
       <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         {/* Page Header */}
-        <header className="mb-8 space-y-3 sm:mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium tracking-wide text-primary">
-            PRODUCT CATALOG
-          </div>
+        <header className="mb-6 space-y-3 sm:mb-8">
+          <Reveal>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium tracking-wide text-primary">
+              PRODUCT CATALOG
+            </div>
+          </Reveal>
 
-          <div className="space-y-2">
+          <Reveal delay={0.06}>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
               Explore Products
             </h1>
+          </Reveal>
 
+          <Reveal delay={0.12}>
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Discover our collection and find exactly what you are looking for.
             </p>
-          </div>
+          </Reveal>
         </header>
 
-        {/* Search & Filters */}
-        <div className="mb-8 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm backdrop-blur-xl sm:p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-            {/* Search */}
-            {/* Search */}
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div className="space-y-1">
-                <h2 className="text-sm font-semibold tracking-tight sm:text-base">
-                  Find your product
-                </h2>
+        {/* Toolbar: search and sort share one row so the card stays compact */}
+        <Reveal delay={0.18}>
+          <div className="mb-8 rounded-2xl border border-border/70 bg-card/70 p-3 shadow-sm backdrop-blur-xl sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <Suspense
+                fallback={
+                  <div className="h-12 w-12 animate-pulse rounded-full bg-muted" />
+                }
+              >
+                <SearchForm />
+              </Suspense>
 
-                <p className="hidden text-xs text-muted-foreground sm:block sm:text-sm">
-                  Search through our collection.
-                </p>
-              </div>
+              <div className="flex shrink-0 items-center gap-3 border-t border-border/60 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+                <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                  Sort by
+                </span>
 
-              <div className="">
-                <Suspense
-                  fallback={
-                    <div className="size-11 animate-pulse rounded-full bg-muted" />
-                  }
-                >
-                  <SearchForm />
-                </Suspense>
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="h-px w-full bg-border/70 sm:h-10 sm:w-px" />
-
-            {/* Sorting */}
-            <div className="flex min-w-0 items-center gap-3 sm:w-[240px] sm:shrink-0">
-              <span className="shrink-0 text-sm font-medium text-muted-foreground">
-                Sort by
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <Suspense
-                  fallback={
-                    <div className="h-10 w-full animate-pulse rounded-lg bg-muted" />
-                  }
-                >
-                  <ProductSortSelect value={sort} className="w-full" />
-                </Suspense>
+                <div className="min-w-0 sm:w-52">
+                  <Suspense
+                    fallback={
+                      <div className="h-10 w-full animate-pulse rounded-lg bg-muted" />
+                    }
+                  >
+                    <ProductSortSelect value={sort} className="w-full" />
+                  </Suspense>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
 
         {/* Results */}
         <section aria-label="Product results" className="min-w-0">

@@ -60,22 +60,27 @@ export function SearchForm({ className }: Props) {
     handleSearch(term);
   };
   return (
-    <div role="search" aria-busy={isPending} className={className}>
+    // max-w-full lets the widget shrink below its natural frame width on
+    // narrow screens; the component clamps itself to the frame.
+    <div
+      role="search"
+      aria-busy={isPending}
+      className={`max-w-full ${className ?? ""}`}
+    >
       <GooeySearch
         placeholder="Search products"
         value={query}
         onChange={onChange}
         onSubmit={onSubmit}
         alignment="left"
-        width={400}
-        barHeight={56}
+        width={340}
+        barHeight={44}
         scale={100}
         fill="var(--background)"
         borderColor="var(--border)"
         iconColor="var(--foreground)"
         textColor="var(--foreground)"
         placeholderColor="var(--muted-foreground)"
-        style={{ height: "96px" }}
       />
     </div>
   );

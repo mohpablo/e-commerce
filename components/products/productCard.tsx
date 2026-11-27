@@ -30,7 +30,7 @@ export function ProductCard({ product }: Props) {
             soldOut={soldOut}
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-card to-accent/70 text-sm text-muted-foreground">
+          <div className="flex size-full items-center justify-center bg-linear-to-br from-muted via-card to-accent/70 text-sm text-muted-foreground">
             No image
           </div>
         )}

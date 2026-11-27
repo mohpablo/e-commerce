@@ -1,9 +1,5 @@
 import { categoryRepository } from "@/repositories/category.repository";
 
-export function getCategories(){
-  return categoryRepository.getCategories();
-}
-
-export function getCategoriesWithCount(){
-  return categoryRepository.findCategoriesWithCount();
+export async function getCategories() {
+  return await categoryRepository.getCategories();
 }

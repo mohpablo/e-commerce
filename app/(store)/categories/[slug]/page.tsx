@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ProductsGridSkeleton } from "@/components/products/productsGridSkeleton";
 import { ProductsResults } from "@/components/products/productsResults";
 import { SearchForm } from "@/components/common/searchForm";
+import { Reveal } from "@/components/store/reveal";
 
 type SearchParams = Promise<{
   page?: string;
@@ -29,47 +30,49 @@ export default async function CategoryPage({
     <main className="min-h-screen">
       <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         {/* Page Header */}
-        <header className="mb-8 space-y-3 sm:mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium tracking-wide text-primary">
-            CATEGORY COLLECTION
-          </div>
+        <header className="mb-6 space-y-3 sm:mb-8">
+          <Reveal>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium tracking-wide text-primary">
+              CATEGORY COLLECTION
+            </div>
+          </Reveal>
 
-          <div className="space-y-2">
+          <Reveal delay={0.06}>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-              {categoryTitle} Products
+              {categoryTitle}
             </h1>
+          </Reveal>
 
+          <Reveal delay={0.12}>
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Explore our {categoryTitle.toLowerCase()} collection and find
               exactly what you are looking for.
             </p>
-          </div>
+          </Reveal>
         </header>
 
-        {/* Search Section */}
-        <section className="mb-10">
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border/70 bg-card/70 p-4 shadow-sm backdrop-blur-xl sm:flex-row sm:items-center sm:px-6 sm:py-5">
-            <div className="min-w-0 space-y-1">
-              <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+        {/* Search */}
+        <Reveal delay={0.18}>
+          <div className="mb-8 flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/70 p-3 shadow-sm backdrop-blur-xl sm:p-4">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold tracking-tight sm:text-base">
                 Looking for something specific?
               </h2>
 
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Click the search icon to explore this collection.
+              <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block sm:text-sm">
+                Search inside this collection.
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end">
-              <Suspense
-                fallback={
-                  <div className="size-12 animate-pulse rounded-full bg-muted" />
-                }
-              >
-                <SearchForm className="w-full min-w-0" />
-              </Suspense>
-            </div>
+            <Suspense
+              fallback={
+                <div className="size-12 animate-pulse rounded-full bg-muted" />
+              }
+            >
+              <SearchForm />
+            </Suspense>
           </div>
-        </section>
+        </Reveal>
 
         {/* Category Results */}
         <section

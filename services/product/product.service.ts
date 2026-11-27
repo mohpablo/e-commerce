@@ -1,5 +1,6 @@
 import { productRepository } from "@/repositories/product.repository";
 
+
 export function getNewestProducts(take = 4) {
   return productRepository.findNewest(take);
 }
