@@ -34,9 +34,6 @@ export function Footer({ categories }: Props) {
               <Link href="/products?sort=newest" className={link}>
                 New arrivals
               </Link>
-              <Link href="/categories" className={link}>
-                All categories
-              </Link>
             </div>
           </div>
 

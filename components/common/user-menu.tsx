@@ -69,10 +69,6 @@ export function UserMenu({ user }: Props) {
               <Package className="mr-2 size-4 text-muted-foreground" />
               Orders
             </DropdownMenuItem>
-            <DropdownMenuItem render={<Link href="/account" />}>
-              <Settings className="mr-2 size-4 text-muted-foreground" />
-              Account settings
-            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="cursor-pointer text-destructive focus:text-destructive"
