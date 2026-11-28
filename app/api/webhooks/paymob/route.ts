@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymobWebhookPayload } from "@/types/payment.type";
 import { verifyPaymobHmac } from "@/services/payment/payment.service";
-import { orderRepository } from "@/repositories/order.repository";
+import { handlePaymobWebhook } from "@/services/order/order.service";
 
 export async function POST(req: Request) {
   try {
@@ -26,79 +26,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const paymobTransactionId = String(transaction.id);
-    const isSuccess = transaction.success;
-    const amountCents = transaction.amount_cents;
+    const result = await handlePaymobWebhook(transaction);
 
-    let paymobOrderId = "";
-    let localOrderId: string | undefined;
-
-    if (typeof transaction.order === "object" && transaction.order !== null) {
-      paymobOrderId = String(transaction.order.id);
-
-      if (
-        "merchant_order_id" in transaction.order &&
-        typeof transaction.order.merchant_order_id === "string"
-      ) {
-        localOrderId = transaction.order.merchant_order_id;
-      }
-    } else if (typeof transaction.order === "number") {
-      paymobOrderId = String(transaction.order);
-    }
-
-    if (!localOrderId) {
-      return NextResponse.json(
-        { status: "Missing merchant order ID" },
-        { status: 400 },
-      );
-    }
-
-    const order = await orderRepository.findById(localOrderId);
-
-    if (!order) {
-      return NextResponse.json({ status: "Order not found" }, { status: 404 });
-    }
-
-    if (order.status !== "PENDING") {
-      return NextResponse.json(
-        { status: "Already processed" },
-        { status: 200 },
-      );
-    }
-
-    if (isSuccess) {
-      await orderRepository.updateStatusAndCreatePayment(
-        order.id,
-        "PROCESSING",
-        {
-          paymobTransactionId,
-          paymobOrderId,
-          amountCents,
-          currency: transaction.currency || "EGP",
-          status: "SUCCESS",
-          paymentMethod:
-            transaction.source_data?.sub_type ||
-            transaction.source_data?.type ||
-            "Card",
-          cardSubType: transaction.source_data?.sub_type,
-          maskedPan: transaction.source_data?.pan,
-        },
-      );
-    } else {
-      await orderRepository.updateStatusAndCreatePayment(
-        order.id,
-        "CANCELLED",
-        {
-          paymobTransactionId,
-          paymobOrderId,
-          amountCents,
-          currency: transaction.currency || "EGP",
-          status: "FAILED",
-        },
-      );
-    }
-
-    return NextResponse.json({ status: "success" }, { status: 200 });
+    return NextResponse.json(result.body, { status: result.status });
   } catch {
     return NextResponse.json(
       { error: "Internal Server Error" },
