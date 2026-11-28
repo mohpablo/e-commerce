@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { formatPrice } from "@/lib/fromat";
+
 import { getProductBySlug } from "@/services/product/product.service";
 import { ProductGallery } from "@/components/products/productGallery";
 import { AddToCartButton } from "@/components/cart/addToCartButton";
+import { formatPrice } from "@/lib/format";
 
 function getStockStatus(stock: number) {
   if (stock <= 0) return { label: "Out of stock", tone: "text-destructive" };

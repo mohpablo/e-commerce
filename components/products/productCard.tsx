@@ -2,10 +2,11 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 
-import { formatPrice } from "../../lib/fromat";
+
 import { ProductCardData } from "@/types/product.type";
 import { ProductAddToCartButton } from "./productCardAddButton";
 import { ProductCardVisual } from "./productCardVisual";
+import { formatPrice } from "@/lib/format";
 
 type Props = {
   product: ProductCardData;

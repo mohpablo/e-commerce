@@ -1,7 +1,8 @@
 import { CheckCircle2, LockKeyhole, Package, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/fromat";
+
 import { CartData } from "@/types/cart.type";
+import { formatPrice } from "@/lib/format";
 
 type OrderSummaryProps = {
   cart: CartData;

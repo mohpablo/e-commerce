@@ -53,24 +53,26 @@ export default async function CategoryPage({
 
         {/* Search */}
         <Reveal delay={0.18}>
-          <div className="mb-8 flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/70 p-3 shadow-sm backdrop-blur-xl sm:p-4">
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold tracking-tight sm:text-base">
-                Looking for something specific?
-              </h2>
+          <div className="mb-8 rounded-2xl border border-border/70 bg-card/70 p-3 shadow-sm backdrop-blur-xl sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold tracking-tight sm:text-base">
+                  Looking for something specific?
+                </h2>
 
-              <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block sm:text-sm">
-                Search inside this collection.
-              </p>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                  Search inside this collection.
+                </p>
+              </div>
+
+              <Suspense
+                fallback={
+                  <div className="h-10 w-full animate-pulse rounded-full bg-muted sm:w-48" />
+                }
+              >
+                <SearchForm />
+              </Suspense>
             </div>
-
-            <Suspense
-              fallback={
-                <div className="size-12 animate-pulse rounded-full bg-muted" />
-              }
-            >
-              <SearchForm />
-            </Suspense>
           </div>
         </Reveal>
 

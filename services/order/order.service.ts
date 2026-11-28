@@ -33,3 +33,7 @@ export async function createOrder(
     },
   });
 }
+
+export function getUserOrders(userId: string) {
+  return orderRepository.findByUserId(userId);
+}

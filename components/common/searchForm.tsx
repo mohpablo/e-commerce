@@ -60,8 +60,6 @@ export function SearchForm({ className }: Props) {
     handleSearch(term);
   };
   return (
-    // max-w-full lets the widget shrink below its natural frame width on
-    // narrow screens; the component clamps itself to the frame.
     <div
       role="search"
       aria-busy={isPending}

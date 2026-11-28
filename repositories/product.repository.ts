@@ -1,3 +1,4 @@
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const sortOrders = {
@@ -23,6 +24,15 @@ export const productDetailInclude = {
     select: { id: true, url: true, alt: true },
   },
 } as const;
+
+
+const toTsQuery = (q: string) =>
+  q
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => `${word}:*`)
+    .join(" & ");
 
 export const productRepository = {
   async findNewest(take: number) {
@@ -55,25 +65,43 @@ export const productRepository = {
     q?: string;
     category?: string;
   }) {
-    const orderBy = Object.hasOwn(sortOrders, sort)
-      ? sortOrders[sort as keyof typeof sortOrders]
-      : sortOrders.newest;
+    const trimmedQ = q.trim();
+    const tsQuery = trimmedQ ? toTsQuery(trimmedQ) : "";
 
-    const where = {
-      ...(q.trim()
-        ? {
-            name: {
-              contains: q.trim(),
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = tsQuery
+      ? [
+          {
+            _relevance: {
+              fields: [
+                "name",
+                "description",
+              ] satisfies Prisma.ProductOrderByRelevanceFieldEnum[],
+              search: tsQuery,
+              sort: "desc",
             },
+          },
+          Object.hasOwn(sortOrders, sort)
+            ? sortOrders[sort as keyof typeof sortOrders]
+            : sortOrders.newest,
+          { id: "asc" },
+        ]
+      : [
+          Object.hasOwn(sortOrders, sort)
+            ? sortOrders[sort as keyof typeof sortOrders]
+            : sortOrders.newest,
+          { id: "asc" },
+        ];
+
+    const where: Prisma.ProductWhereInput = {
+      ...(tsQuery
+        ? {
+            OR: [
+              { name: { search: tsQuery } },
+              { description: { search: tsQuery } },
+            ],
           }
         : {}),
-      ...(category
-        ? {
-            category: {
-              slug: category,
-            },
-          }
-        : {}),
+      ...(category ? { category: { slug: category } } : {}),
     };
 
     const [items, total] = await prisma.$transaction([
@@ -81,7 +109,7 @@ export const productRepository = {
         where,
         skip: (page - 1) * pageSize,
         take: pageSize,
-        orderBy: [orderBy, { id: "asc" }],
+        orderBy,
         include: productCardInclude,
       }),
       prisma.product.count({ where }),

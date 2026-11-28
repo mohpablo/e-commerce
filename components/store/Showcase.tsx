@@ -1,9 +1,10 @@
-import { formatPrice } from "@/lib/fromat";
+
 import { ProductCardData } from "@/types/product.type";
 import RoundCarousel, {
   type RoundCarouselItem,
 } from "@/components/originkit/ui/roundcarousel";
 import { SectionHeading } from "./sectionHeading";
+import { formatPrice } from "@/lib/format";
 
 type Props = {
   products: ProductCardData[];

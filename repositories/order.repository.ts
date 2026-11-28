@@ -17,6 +17,14 @@ export const orderRepository = {
     });
   },
 
+  findByUserId(userId: string) {
+    return prisma.order.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      include: { items: true },
+    });
+  },
+
   async updateStatusAndCreatePayment(
     orderId: string,
     orderStatus: OrderStatus,
