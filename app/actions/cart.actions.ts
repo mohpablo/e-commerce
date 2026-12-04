@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 import {
   addToCart,
   removeCartItem,
@@ -11,7 +11,6 @@ import type {
   UpdateCartItemInput,
 } from "@/services/cart/cart.validation";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export type CartActionState = {
@@ -29,14 +28,12 @@ export async function addToCartAction(
   _prevState: CartActionState,
   formData: FormData,
 ): Promise<CartActionState> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const user = await getCurrentUser();
 
-  if (!session) redirect("/login?callbackUrl=/cart");
+  if (!user) redirect("/login?callbackUrl=/cart");
 
   const raw = Object.fromEntries(formData);
-  const result = await addToCart(session.user.id, raw);
+  const result = await addToCart(user.id, raw);
 
   if (!result.success) {
     return { errors: result.errors };
@@ -55,15 +52,13 @@ export async function addToCartAction(
 export async function updateCartItemAction(
   input: UpdateCartItemInput,
 ): Promise<CartActionState> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const user = await getCurrentUser();
 
-  if (!session) {
+  if (!user) {
     return { errors: { auth: ["Please log in."] } };
   }
 
-  const result = await updateCartItemQuantity(session.user.id, input);
+  const result = await updateCartItemQuantity(user.id, input);
 
   if (!result.success) {
     return { errors: result.errors };
@@ -82,15 +77,13 @@ export async function updateCartItemAction(
 export async function removeCartItemAction(
   input: RemoveCartItemInput,
 ): Promise<CartActionState> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const user = await getCurrentUser();
 
-  if (!session) {
+  if (!user) {
     return { errors: { auth: ["Please log in."] } };
   }
 
-  const result = await removeCartItem(session.user.id, input);
+  const result = await removeCartItem(user.id, input);
 
   if (!result.success) {
     return { errors: result.errors };

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth , type AuthUser } from "@/lib/auth";
 import {
   LoginInput,
   loginSchema,
@@ -8,6 +8,9 @@ import {
 import { ServiceResult } from "@/types/ServiceResult";
 import { z } from "zod";
 import { headers } from "next/headers";
+
+
+
 
 export async function signUp(input: SignupInput): Promise<ServiceResult> {
   const result = signupSchema.safeParse(input);
@@ -42,7 +45,7 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
   }
 }
 
-export async function login(input: LoginInput): Promise<ServiceResult> {
+export async function login(input: LoginInput): Promise<ServiceResult<AuthUser>> {
   const result = loginSchema.safeParse(input);
 
   if (!result.success) {
@@ -53,7 +56,7 @@ export async function login(input: LoginInput): Promise<ServiceResult> {
   }
 
   try {
-    await auth.api.signInEmail({
+     const session = await auth.api.signInEmail({
       body: {
         email: input.email,
         password: input.password,
@@ -62,6 +65,7 @@ export async function login(input: LoginInput): Promise<ServiceResult> {
 
     return {
       success: true,
+      data: session.user,
     };
   } catch (error) {
     console.log(error);

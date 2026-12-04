@@ -1,16 +1,14 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
 import { getCart } from "@/services/cart/cart.service";
 import CheckoutForm from "@/components/checkout/checkoutForm";
 import DeliveryMethodCard from "@/components/checkout/deliveryMethodCard";
 import OrderSummary from "@/components/checkout/orderSummary";
 
 export default async function CheckoutPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session)
+  const user = await getCurrentUser();
+  if (!user)
     redirect(`/login?callbackUrl=${encodeURIComponent("/checkout")}`);
-  const user = session.user;
 
   const cart = await getCart(user.id);
   if (!cart || cart.items.length === 0) {

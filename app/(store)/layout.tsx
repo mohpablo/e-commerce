@@ -1,19 +1,17 @@
 import { Header } from "@/components/common/header";
 import { Footer } from "@/components/common/footer";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
 import { getCategories } from "@/services/category/category.service";
 import { getCartCount } from "@/services/cart/cart.service";
 import { StorefrontBackground } from "@/components/store/storefrontBackground";
+import { getCurrentUser } from "@/lib/session";
 
 export default async function StoreLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  const user = session?.user ?? null;
+  const user = await getCurrentUser();
 
   const [categories, cartCount] = await Promise.all([
     getCategories(),

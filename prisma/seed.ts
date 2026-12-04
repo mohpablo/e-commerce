@@ -1,3 +1,4 @@
+import { auth } from "@/lib/auth";
 import { prisma } from "../lib/prisma";
 
 const image = (url: string) => `${url}?auto=format&fit=crop&w=1200&q=80`;
@@ -421,6 +422,44 @@ const products = [
   },
 ];
 
+async function seedAdmin() {
+  const email = "admin@gmail.com";
+  const password = "Admin@123";
+  const name = "Admin User";
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (existingUser) {
+    await prisma.user.update({
+      where: { id: existingUser.id },
+      data: { role: "ADMIN" },
+    });
+
+    console.log(`✓ Admin already exists: ${email}`);
+    return;
+  }
+
+  const { user } = await auth.api.signUpEmail({
+    body: {
+      name,
+      email,
+      password,
+    },
+  });
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      role: "ADMIN",
+      emailVerified: true,
+    },
+  });
+
+  console.log(`✓ Admin created: ${email}`);
+}
+
 async function main() {
   await prisma.payment.deleteMany();
   await prisma.orderItem.deleteMany();
@@ -436,6 +475,9 @@ async function main() {
   console.log("🗑️ Existing data cleared");
 
   console.log("🌱 Starting database seed...");
+
+  // admin seeding
+  await seedAdmin();
 
   // ---------------------------------------------------------
   // Categories

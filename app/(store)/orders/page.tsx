@@ -1,18 +1,17 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 import { getUserOrders } from "@/services/order/order.service";
 import { EmptyOrdersState } from "@/components/orders/emptyOrdersState";
 import { OrderCard } from "@/components/orders/orderCard";
 
 export default async function OrdersPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
+  const user = await getCurrentUser();
+  if (!user) {
     redirect(`/login?callbackUrl=${encodeURIComponent("/orders")}`);
   }
 
-  const orders = await getUserOrders(session.user.id);
+  const orders = await getUserOrders(user.id);
 
   if (orders.length === 0) {
     return <EmptyOrdersState />;

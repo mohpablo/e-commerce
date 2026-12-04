@@ -4,16 +4,14 @@ import { Button } from "@/components/ui/button";
 
 import { getCart } from "@/services/cart/cart.service";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 import { CartItemRow } from "@/components/cart/cartItem";
 import { formatPrice } from "@/lib/format";
 
 
 export default async function CartPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect(`/login?callbackUrl=${encodeURIComponent("/")}`);
-  const user = session.user;
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?callbackUrl=${encodeURIComponent("/")}`);
   const cart = await getCart(user.id);
 
   if (cart.items.length === 0) {

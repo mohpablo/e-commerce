@@ -46,6 +46,10 @@ export async function loginAction(
     return { errors: result.errors };
   }
 
+  if (result.data?.role === "ADMIN") {
+    redirect("/admin");
+  }
+
   redirect("/");
 }
 

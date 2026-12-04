@@ -4,8 +4,7 @@ import { CheckoutErrors } from "@/types/checkout.type";
 import { CheckoutInput } from "@/services/checkout/checkout.validation";
 import { checkout } from "@/services/checkout/checkout.service";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 
 export type CheckoutState = {
   errors?: CheckoutErrors;
@@ -17,9 +16,9 @@ export async function checkoutAction(
 ): Promise<CheckoutState> {
   const raw = Object.fromEntries(formData);
   const data = raw as unknown as CheckoutInput;
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect(`/login?callbackUrl=${encodeURIComponent("/")}`);
-  const result = await checkout(data, session.user);
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?callbackUrl=${encodeURIComponent("/")}`);
+  const result = await checkout(data, user);
 
   if (!result.success) {
     return {

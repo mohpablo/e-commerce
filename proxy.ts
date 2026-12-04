@@ -8,14 +8,23 @@ export async function proxy(request: NextRequest) {
   });
 
   if (!session) {
-    return NextResponse.redirect(
-      new URL("/login", request.url)
-    );
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+
+  if (isAdminRoute && session.user.role !== "ADMIN") {
+    return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*","/orders/:path*","/checkout/:path*","/cart/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/orders/:path*",
+    "/checkout/:path*",
+    "/cart/:path*",
+  ],
 };
