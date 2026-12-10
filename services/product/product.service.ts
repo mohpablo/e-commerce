@@ -1,11 +1,11 @@
 import { productRepository } from "@/repositories/product.repository";
+import { FindAdminProductsParams, LowStockStats } from "@/types/product.type";
 
-
-export function getNewestProducts(take = 4) {
+export async function getNewestProducts(take = 4) {
   return productRepository.findNewest(take);
 }
 
-export function getPopularProducts(take = 4) {
+export async function getPopularProducts(take = 4) {
   return productRepository.findPopular(take);
 }
 
@@ -36,6 +36,51 @@ export async function getProductsPage({
   };
 }
 
-export function getProductBySlug(slug: string) {
+export async function getProductBySlug(slug: string) {
   return productRepository.findBySlug(slug);
+}
+
+export const LOW_STOCK_THRESHOLD = 5;
+export const LOW_STOCK_LIMIT = 5;
+
+export async function getLowStockStats(): Promise<LowStockStats> {
+  const { items, count } = await productRepository.getLowStock(
+    LOW_STOCK_THRESHOLD,
+    LOW_STOCK_LIMIT,
+  );
+
+  return {
+    threshold: LOW_STOCK_THRESHOLD,
+    count,
+    products: items,
+  };
+}
+
+export async function getAdminProducts({
+  page,
+  q,
+  categoryId,
+  stock,
+  status,
+  sort,
+}: Omit<FindAdminProductsParams, "pageSize">) {
+  const productsPerPage = 10;
+
+  const { items, total } = await productRepository.findAdminPaginated({
+    page,
+    pageSize: productsPerPage,
+    q,
+    categoryId,
+    stock,
+    status,
+    sort,
+  });
+
+  return {
+    items,
+    total,
+    page,
+    pageSize: productsPerPage,
+    totalPages: Math.max(1, Math.ceil(total / productsPerPage)),
+  };
 }

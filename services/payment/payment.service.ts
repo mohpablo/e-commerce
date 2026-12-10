@@ -1,9 +1,11 @@
 "use server";
 
+import { paymentRepository } from "@/repositories/payment.repo";
 import {
   CreateIntentionRequest,
   CreateIntentionResponse,
   hmacKeys,
+  PaymentDashboardStats,
   PaymobTransactionObject,
 } from "@/types/payment.type";
 import crypto from "crypto";
@@ -72,4 +74,68 @@ export async function verifyPaymobHmac(
   }
 
   return crypto.timingSafeEqual(calculatedBuffer, receivedBuffer);
+}
+
+export async function getPaymentDashboardStats(
+  startDate: Date,
+  endDate: Date,
+): Promise<PaymentDashboardStats> {
+  if (startDate >= endDate) {
+    throw new Error("Invalid date range");
+  }
+
+  const duration = endDate.getTime() - startDate.getTime();
+  const previousStart = new Date(startDate.getTime() - duration);
+
+  const [current, previous, failedPayments, dailyRevenue] = await Promise.all([
+    paymentRepository.getRevenue(startDate, endDate),
+    paymentRepository.getRevenue(previousStart, startDate),
+    paymentRepository.countFailedPayments(startDate, endDate),
+    paymentRepository.getRevenueByDay(startDate, endDate),
+  ]);
+
+  const currentRevenue = current ?? 0;
+  const previousRevenue = previous ?? 0;
+
+  const percentageChange =
+    previousRevenue === 0
+      ? currentRevenue === 0
+        ? 0
+        : null
+      : Number(
+          (
+            ((currentRevenue - previousRevenue) / previousRevenue) *
+            100
+          ).toFixed(2),
+        );
+
+  const revenueMap = new Map(
+    dailyRevenue.map((item) => [item.date, item.revenue]),
+  );
+
+  const chartData = [];
+
+  const date = new Date(startDate);
+  date.setUTCHours(0, 0, 0, 0);
+
+  while (date < endDate) {
+    const day = date.toISOString().split("T")[0];
+
+    chartData.push({
+      date: day,
+      revenue: revenueMap.get(day) ?? 0,
+    });
+
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+
+  return {
+    revenue: {
+      current: currentRevenue,
+      previous: previousRevenue,
+      percentageChange,
+    },
+    failedPayments,
+    dailyRevenue: chartData,
+  };
 }

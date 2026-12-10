@@ -1,3 +1,5 @@
+import { PeriodComparison } from "./dashboard.types";
+
 export type CreateIntentionRequest = {
   amount: number;
   currency: string;
@@ -205,3 +207,16 @@ export const hmacKeys = [
   "source_data.type",
   "success",
 ] as const;
+
+export type DailyRevenue = {
+  date: string;
+  revenue: number;
+};
+
+export type PaymentDashboardStats = {
+  revenue: PeriodComparison;
+  failedPayments: number;
+  dailyRevenue: DailyRevenue[];
+};
+  
+

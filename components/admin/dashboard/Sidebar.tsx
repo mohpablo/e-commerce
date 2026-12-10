@@ -1,7 +1,6 @@
 "use client";
-
 import Link from "next/link";
-import { usePathname} from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
@@ -11,7 +10,8 @@ import {
   Store,
   CreditCard,
   LogOut,
-  type LucideIcon,
+  User,
+  LucideIcon,
 } from "lucide-react";
 
 import {
@@ -29,7 +29,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { AuthUser } from "@/lib/auth";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
 import { logoutAction } from "@/app/actions/auth.action";
 
 type NavItem = {
@@ -90,7 +90,7 @@ const navigation: {
 ];
 
 type Props = {
-  user: AuthUser | null;
+  user: AuthUser;
 };
 
 export default function Sidebar({ user }: Props) {
@@ -102,8 +102,8 @@ export default function Sidebar({ user }: Props) {
   };
 
   const initials =
-    user?.name
-      ?.trim()
+    user.name
+      .trim()
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
@@ -111,15 +111,15 @@ export default function Sidebar({ user }: Props) {
 
   return (
     <SidebarPrimitive collapsible="icon">
-
-      <SidebarHeader>
+      <SidebarHeader className="h-14 justify-center border-b px-2 py-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/admin" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+              <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <Store className="size-4" />
               </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+
+              <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-semibold">Store Admin</span>
                 <span className="truncate text-xs text-muted-foreground">
                   Management Panel
@@ -130,7 +130,6 @@ export default function Sidebar({ user }: Props) {
         </SidebarMenu>
       </SidebarHeader>
 
-
       <SidebarContent>
         {navigation.map((group) => (
           <SidebarGroup key={group.label}>
@@ -140,13 +139,15 @@ export default function Sidebar({ user }: Props) {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      size="lg"
+                      className="h-10"
                       render={<Link href={item.href} />}
                       isActive={isActive(item.href)}
                       tooltip={item.title}
                     >
                       <item.icon />
-                      <span>{item.title}</span>
+                      <span className="group-data-[collapsible=icon]:hidden">
+                        {item.title}
+                      </span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -156,9 +157,8 @@ export default function Sidebar({ user }: Props) {
         ))}
       </SidebarContent>
 
-      <SidebarSeparator />
-
       <SidebarFooter>
+        <SidebarSeparator className="ml-0 -mr-2" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" className="cursor-default px-3 py-7">
@@ -169,18 +169,22 @@ export default function Sidebar({ user }: Props) {
                     alt={user.name ?? "User avatar"}
                   />
                 )}
-                <AvatarFallback>{initials}</AvatarFallback>
+                <AvatarFallback>
+                  <span className="group-data-[collapsible=icon]:hidden">
+                    {initials}
+                  </span>
+                  <User className="hidden size-4 group-data-[collapsible=icon]:block" />
+                </AvatarFallback>
               </Avatar>
-              <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{user?.name}</span>
+              <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate font-semibold">{user.name}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {user?.email}
+                  {user.email}
                 </span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
-          {/* Sign out */}
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Sign out"
@@ -188,7 +192,9 @@ export default function Sidebar({ user }: Props) {
               onClick={() => logoutAction()}
             >
               <LogOut />
-              <span>Sign out</span>
+              <span className="group-data-[collapsible=icon]:hidden">
+                Sign out
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

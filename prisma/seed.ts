@@ -1,5 +1,12 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "../lib/prisma";
+import { randomUUID } from "node:crypto";
+
+import {
+  OrderStatus,
+  PaymentStatus,
+  UserRole,
+} from "../lib/generated/prisma/client";
 
 const image = (url: string) => `${url}?auto=format&fit=crop&w=1200&q=80`;
 
@@ -422,6 +429,162 @@ const products = [
   },
 ];
 
+const DAY = 24 * 60 * 60 * 1000;
+
+const customerSeeds = [
+  { name: "Ahmed Hassan", email: "customer01@example.com", daysAgo: 1 },
+  { name: "Omar Ali", email: "customer02@example.com", daysAgo: 3 },
+  { name: "Sara Mohamed", email: "customer03@example.com", daysAgo: 6 },
+  { name: "Youssef Samir", email: "customer04@example.com", daysAgo: 9 },
+  { name: "Mariam Adel", email: "customer05@example.com", daysAgo: 12 },
+  { name: "Karim Mostafa", email: "customer06@example.com", daysAgo: 15 },
+  { name: "Nour Ahmed", email: "customer07@example.com", daysAgo: 18 },
+  { name: "Ali Mahmoud", email: "customer08@example.com", daysAgo: 21 },
+  { name: "Laila Hassan", email: "customer09@example.com", daysAgo: 25 },
+  { name: "Ziad Ibrahim", email: "customer10@example.com", daysAgo: 28 },
+
+  { name: "Mona Tarek", email: "customer11@example.com", daysAgo: 32 },
+  { name: "Yara Khaled", email: "customer12@example.com", daysAgo: 35 },
+  { name: "Adam Hany", email: "customer13@example.com", daysAgo: 39 },
+  { name: "Salma Nabil", email: "customer14@example.com", daysAgo: 43 },
+  { name: "Hassan Mostafa", email: "customer15@example.com", daysAgo: 48 },
+  { name: "Farida Amr", email: "customer16@example.com", daysAgo: 55 },
+];
+
+const orderSeeds = [
+  {
+    daysAgo: 0.2,
+    status: OrderStatus.PENDING,
+    paymentStatus: PaymentStatus.PENDING,
+    items: [
+      { slug: "mechanical-keyboard", quantity: 1 },
+      { slug: "studio-wireless-headphones", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 1,
+    status: OrderStatus.DELIVERED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "mechanical-keyboard", quantity: 2 },
+      { slug: "portable-bluetooth-speaker", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 2,
+    status: OrderStatus.PROCESSING,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "classic-white-sneakers", quantity: 1 },
+      { slug: "everyday-hoodie", quantity: 2 },
+    ],
+  },
+  {
+    daysAgo: 3,
+    status: OrderStatus.SHIPPED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "portable-bluetooth-speaker", quantity: 2 },
+      { slug: "minimal-desk-lamp", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 4,
+    status: OrderStatus.PENDING,
+    paymentStatus: PaymentStatus.PENDING,
+    items: [
+      { slug: "studio-wireless-headphones", quantity: 1 },
+      { slug: "everyday-backpack", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 5,
+    status: OrderStatus.CANCELLED,
+    paymentStatus: PaymentStatus.FAILED,
+    items: [{ slug: "mechanical-keyboard", quantity: 1 }],
+  },
+  {
+    daysAgo: 7,
+    status: OrderStatus.DELIVERED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "ceramic-coffee-mug", quantity: 3 },
+      { slug: "studio-wireless-headphones", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 9,
+    status: OrderStatus.PENDING,
+    paymentStatus: PaymentStatus.PENDING,
+    items: [{ slug: "mechanical-keyboard", quantity: 1 }],
+  },
+  {
+    daysAgo: 12,
+    status: OrderStatus.PROCESSING,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [{ slug: "mechanical-keyboard", quantity: 2 }],
+  },
+  {
+    daysAgo: 16,
+    status: OrderStatus.SHIPPED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "everyday-running-shoes", quantity: 2 },
+      { slug: "yoga-mat", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 22,
+    status: OrderStatus.DELIVERED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "everyday-backpack", quantity: 2 },
+      { slug: "training-duffel-bag", quantity: 1 },
+    ],
+  },
+  {
+    daysAgo: 28,
+    status: OrderStatus.CANCELLED,
+    paymentStatus: PaymentStatus.FAILED,
+    items: [{ slug: "studio-wireless-headphones", quantity: 1 }],
+  },
+
+  // Previous 30-day period
+  {
+    daysAgo: 32,
+    status: OrderStatus.DELIVERED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [
+      { slug: "ceramic-coffee-mug", quantity: 1 },
+      { slug: "insulated-water-bottle", quantity: 2 },
+    ],
+  },
+  {
+    daysAgo: 36,
+    status: OrderStatus.SHIPPED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [{ slug: "portable-bluetooth-speaker", quantity: 1 }],
+  },
+  {
+    daysAgo: 43,
+    status: OrderStatus.PROCESSING,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [{ slug: "everyday-hoodie", quantity: 2 }],
+  },
+  {
+    daysAgo: 52,
+    status: OrderStatus.CANCELLED,
+    paymentStatus: PaymentStatus.FAILED,
+    items: [{ slug: "lightweight-jacket", quantity: 1 }],
+  },
+  {
+    daysAgo: 57,
+    status: OrderStatus.DELIVERED,
+    paymentStatus: PaymentStatus.SUCCESS,
+    items: [{ slug: "travel-weekender", quantity: 1 }],
+  },
+];
+
 async function seedAdmin() {
   const email = "admin@gmail.com";
   const password = "Admin@123";
@@ -559,18 +722,154 @@ async function main() {
   console.log(`✓ Seeded ${products.length} products`);
 
   // ---------------------------------------------------------
+  // Customers
+  // ---------------------------------------------------------
+
+  const customers = await Promise.all(
+    customerSeeds.map((customer) => {
+      const createdAt = new Date(Date.now() - customer.daysAgo * DAY);
+
+      return prisma.user.upsert({
+        where: {
+          email: customer.email,
+        },
+        update: {
+          name: customer.name,
+          role: UserRole.USER,
+          emailVerified: true,
+          createdAt,
+        },
+        create: {
+          id: randomUUID(),
+          name: customer.name,
+          email: customer.email,
+          emailVerified: true,
+          role: UserRole.USER,
+          createdAt,
+        },
+      });
+    }),
+  );
+
+  console.log(`✓ Seeded ${customers.length} customers`);
+
+  // ---------------------------------------------------------
+  // Orders and Payments
+  // ---------------------------------------------------------
+
+  const dbProducts = await prisma.product.findMany({
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+    },
+  });
+
+  const productMap = new Map(
+    dbProducts.map((product) => [product.slug, product]),
+  );
+
+  for (const [index, seed] of orderSeeds.entries()) {
+    const customer = customers[index % customers.length];
+
+    const createdAt = new Date(Date.now() - seed.daysAgo * DAY);
+
+    const items = seed.items.map((item) => {
+      const product = productMap.get(item.slug);
+
+      if (!product) {
+        throw new Error(`Product not found: ${item.slug}`);
+      }
+
+      const unitPriceCents = Math.round(Number(product.price) * 100);
+
+      const itemTotalCents = unitPriceCents * item.quantity;
+
+      return {
+        productId: product.id,
+        productName: product.name,
+        unitPrice: (unitPriceCents / 100).toFixed(2),
+        quantity: item.quantity,
+        subtotal: (itemTotalCents / 100).toFixed(2),
+        itemTotalCents,
+      };
+    });
+
+    const subtotalCents = items.reduce(
+      (sum, item) => sum + item.itemTotalCents,
+      0,
+    );
+
+    const shippingCents = 0;
+    const totalCents = subtotalCents + shippingCents;
+
+    await prisma.order.create({
+      data: {
+        userId: customer.id,
+
+        status: seed.status,
+
+        subtotal: (subtotalCents / 100).toFixed(2),
+        shippingCost: (shippingCents / 100).toFixed(2),
+        total: (totalCents / 100).toFixed(2),
+
+        shippingName: customer.name,
+        shippingEmail: customer.email,
+        shippingPhone: `+20100000${String(index + 1).padStart(4, "0")}`,
+        shippingAddress: `${index + 1} Seed Street, New Cairo`,
+        shippingCity: "Cairo",
+
+        createdAt,
+
+        items: {
+          create: items.map((item) => ({
+            productId: item.productId,
+            productName: item.productName,
+            unitPrice: item.unitPrice,
+            quantity: item.quantity,
+            subtotal: item.subtotal,
+          })),
+        },
+
+        payments: {
+          create: {
+            paymobTransactionId: `seed-txn-${randomUUID()}`,
+            paymobOrderId: `seed-order-${randomUUID()}`,
+
+            amountCents: totalCents,
+            currency: "EGP",
+            status: seed.paymentStatus,
+
+            paymentMethod: "card",
+
+            createdAt,
+          },
+        },
+      },
+    });
+  }
+
+  console.log(`✓ Seeded ${orderSeeds.length} orders and payments`);
+
+  // ---------------------------------------------------------
   // Summary
   // ---------------------------------------------------------
 
   const categoryCount = await prisma.category.count();
   const productCount = await prisma.product.count();
   const imageCount = await prisma.productImage.count();
+  const orderCount = await prisma.order.count();
+  const paymentCount = await prisma.payment.count();
 
   console.log("");
   console.log("🎉 Database seed completed!");
   console.log(`   Categories: ${categoryCount}`);
   console.log(`   Products:   ${productCount}`);
   console.log(`   Images:     ${imageCount}`);
+  console.log(`   Customers:  ${customers.length}`);
+  console.log(`   Orders:     ${orderCount}`);
+  console.log(`   Payments:   ${paymentCount}`);
 }
 
 main()

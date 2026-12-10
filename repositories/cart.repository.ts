@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { activeProduct } from "./product.repository";
 
 export const cartRepository = {
   async findOrCreateByUserId(userId: string) {
@@ -14,6 +15,7 @@ export const cartRepository = {
       where: { userId },
       include: {
         items: {
+          where: { product: activeProduct },
           orderBy: { createdAt: "asc" },
           include: {
             product: {
@@ -39,7 +41,7 @@ export const cartRepository = {
 
   async countItems(userId: string) {
     const result = await prisma.cartItem.aggregate({
-      where: { cart: { userId } },
+      where: { cart: { userId }, product: activeProduct },
       _sum: { quantity: true },
     });
     return result._sum.quantity ?? 0;
@@ -53,7 +55,7 @@ export const cartRepository = {
 
   async findItemForUser(userId: string, cartItemId: string) {
     return prisma.cartItem.findFirst({
-      where: { id: cartItemId, cart: { userId } },
+      where: { id: cartItemId, cart: { userId }, product: activeProduct },
       include: { product: { select: { stock: true } } },
     });
   },

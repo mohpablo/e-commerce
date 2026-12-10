@@ -15,16 +15,18 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 import { UserMenu } from "./user-menu";
 import { MobileNav } from "./mobile-nav";
-import { User } from "better-auth/types";
+
 import { Category } from "@/types/category.type";
+import { AuthUser } from "@/lib/auth";
 
 type Props = {
   categories: Category[];
   cartCount?: number;
-  user?: User | null;
+  user?: AuthUser | null;
 };
 
 export function Header({ categories, cartCount = 0, user }: Props) {
+  const isAdmin = user?.role === "ADMIN";
   return (
     <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
@@ -66,6 +68,16 @@ export function Header({ categories, cartCount = 0, user }: Props) {
                 </NavigationMenuContent>
               </NavigationMenuItem>
 
+              {isAdmin && (
+                <NavigationMenuItem>
+                  <NavigationMenuLink
+                    render={<Link href="/admin" />}
+                    className={navigationMenuTriggerStyle()}
+                  >
+                    Dashboard
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              )}
             </NavigationMenuList>
           </NavigationMenu>
         </div>

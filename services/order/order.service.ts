@@ -3,6 +3,8 @@ import { User } from "better-auth";
 import { CheckoutInput } from "../checkout/checkout.validation";
 import { CartData } from "@/types/cart.type";
 import { PaymobTransactionObject } from "@/types/payment.type";
+import { OrderStatus } from "@/lib/generated/prisma/enums";
+import { OrderDashboardStats } from "@/types/order.type";
 
 export async function createOrder(
   user: User,
@@ -101,4 +103,80 @@ export async function handlePaymobWebhook(
   }
 
   return { body: { status: "success" }, status: 200 };
+}
+
+export async function getOrderDashboardStats(
+  startDate: Date,
+  endDate: Date,
+): Promise<OrderDashboardStats> {
+  if (startDate >= endDate) {
+    throw new Error("Invalid date range");
+  }
+
+  const duration = endDate.getTime() - startDate.getTime();
+  const previousStart = new Date(startDate.getTime() - duration);
+
+  const cutoffDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  const [
+    currentOrders,
+    previousOrders,
+    ordersByStatus,
+    pendingOrders,
+    stuckPendingOrders,
+    recentOrders,
+    topProducts,
+  ] = await Promise.all([
+    orderRepository.countOrders(startDate, endDate),
+
+    orderRepository.countOrders(previousStart, startDate),
+
+    orderRepository.getOrdersByStatus(startDate, endDate),
+
+    orderRepository.countPendingOrders(),
+
+    orderRepository.countStuckPendingOrders(cutoffDate),
+
+    orderRepository.getRecentOrders(),
+
+    orderRepository.getTopProducts(startDate, endDate),
+  ]);
+
+  const percentageChange =
+    previousOrders === 0
+      ? currentOrders === 0
+        ? 0
+        : null
+      : Number(
+          (((currentOrders - previousOrders) / previousOrders) * 100).toFixed(
+            2,
+          ),
+        );
+
+  const statusStats = Object.values(OrderStatus).map((status) => ({
+    status,
+    count:
+      ordersByStatus.find((item) => item.status === status)?._count._all ?? 0,
+  }));
+
+  return {
+    orders: {
+      current: currentOrders,
+      previous: previousOrders,
+      percentageChange,
+    },
+
+    ordersByStatus: statusStats,
+
+    pendingOrders,
+
+    stuckPendingOrders,
+
+    recentOrders: recentOrders.map((order) => ({
+      ...order,
+      total: Number(order.total),
+    })),
+
+    topProducts,
+  };
 }

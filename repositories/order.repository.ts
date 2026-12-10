@@ -52,4 +52,115 @@ export const orderRepository = {
       }),
     ]);
   },
+
+  async countOrders(startDate: Date, endDate: Date) {
+    return prisma.order.count({
+      where: {
+        createdAt: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+    });
+  },
+
+  async getOrdersByStatus(startDate: Date, endDate: Date) {
+    return prisma.order.groupBy({
+      by: ["status"],
+      where: {
+        createdAt: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      _count: {
+        _all: true,
+      },
+    });
+  },
+
+  async countPendingOrders() {
+    return prisma.order.count({
+      where: {
+        status: OrderStatus.PENDING,
+      },
+    });
+  },
+
+  async countStuckPendingOrders(cutoffDate: Date) {
+    return prisma.order.count({
+      where: {
+        status: OrderStatus.PENDING,
+        createdAt: {
+          lt: cutoffDate,
+        },
+      },
+    });
+  },
+
+  async getRecentOrders() {
+    return prisma.order.findMany({
+      take: 5,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        shippingName: true,
+        total: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  },
+
+  async getTopProducts(startDate: Date, endDate: Date) {
+    const topProducts = await prisma.orderItem.groupBy({
+      by: ["productId"],
+      where: {
+        order: {
+          is: {
+            createdAt: {
+              gte: startDate,
+              lt: endDate,
+            },
+            status: {
+              not: OrderStatus.CANCELLED,
+            },
+          },
+        },
+      },
+      _sum: {
+        quantity: true,
+      },
+      orderBy: {
+        _sum: {
+          quantity: "desc",
+        },
+      },
+      take: 5,
+    });
+
+    const products = await prisma.product.findMany({
+      where: {
+        id: {
+          in: topProducts.map((item) => item.productId),
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    const productMap = new Map(
+      products.map((product) => [product.id, product.name]),
+    );
+
+    return topProducts.map((item) => ({
+      productId: item.productId,
+      productName: productMap.get(item.productId) ?? "Unknown",
+      quantity: item._sum.quantity ?? 0,
+    }));
+  },
 };
