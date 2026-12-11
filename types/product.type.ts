@@ -5,16 +5,29 @@ import {
   productDetailInclude,
 } from "@/repositories/product.repository";
 
-export type ProductCardData = Prisma.ProductGetPayload<{
-  include: typeof productCardInclude;
-}>;
+type WithImageUrls<T extends { images: Array<{ key: string }> }> = Omit<
+  T,
+  "images"
+> & {
+  images: Array<T["images"][number] & { url: string }>;
+};
 
-export type ProductDetailData = Prisma.ProductGetPayload<{
-  include: typeof productDetailInclude;
-}>;
+export type ProductCardData = WithImageUrls<
+  Prisma.ProductGetPayload<{
+    include: typeof productCardInclude;
+  }>
+>;
+
+export type ProductDetailData = WithImageUrls<
+  Prisma.ProductGetPayload<{
+    include: typeof productDetailInclude;
+  }>
+>;
 
 export type ProductAdminData = Omit<
-  Prisma.ProductGetPayload<{ include: typeof productAdminInclude }>,
+  WithImageUrls<
+    Prisma.ProductGetPayload<{ include: typeof productAdminInclude }>
+  >,
   "price"
 > & { price: number };
 
