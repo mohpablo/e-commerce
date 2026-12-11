@@ -1,11 +1,18 @@
+"use client";
+
+import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Package, Pencil } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+  Package,
+  Pencil,
+} from "lucide-react";
 
-import type { ProductAdminData } from "@/types/product.type";
-
-import { formatPrice, formatDate } from "@/lib/format";
-import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -14,217 +21,233 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Image from "next/image";
+
+import { ProductAdminData } from "@/types/product.type";
+import { formatDate, formatPrice } from "@/lib/format";
+import { useProducts } from "@/contexts/productsContext";
 
 type ProductsTableProps = {
   products: ProductAdminData[];
   page: number;
   total: number;
   totalPages: number;
-  searchParams: {
-    q?: string;
-    categoryId?: string;
-    stock?: string;
-    status?: string;
-    sort?: string;
-  };
 };
+
+const LOW_STOCK_THRESHOLD = 5;
 
 export function ProductsTable({
   products,
   page,
   total,
   totalPages,
-  searchParams,
 }: ProductsTableProps) {
-  const query = new URLSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  Object.entries(searchParams).forEach(([key, value]) => {
-    if (value) {
-      query.set(key, value);
+  const { isPending, startNavigation } = useProducts();
+
+  function navigateToPage(nextPage: number) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (nextPage <= 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(nextPage));
     }
-  });
 
-  const previousParams = new URLSearchParams(query);
-  previousParams.set("page", String(page - 1));
+    const query = params.toString();
+    const url = query ? `${pathname}?${query}` : pathname;
 
-  const nextParams = new URLSearchParams(query);
-  nextParams.set("page", String(page + 1));
+    startNavigation(() => {
+      router.replace(url, { scroll: false });
+    });
+  }
 
   return (
     <div className="space-y-4">
-      {/* Results count */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {total} {total === 1 ? "product" : "products"} found
-        </p>
-      </div>
+      <div
+        className="relative overflow-hidden rounded-lg border"
+        aria-busy={isPending}
+      >
+        {isPending && (
+          <div
+            className="absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-[1px]"
+            aria-live="polite"
+          >
+            <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="min-w-60">Product</TableHead>
-
-              <TableHead>Category</TableHead>
-
-              <TableHead>Price</TableHead>
-
-              <TableHead>Stock</TableHead>
-
-              <TableHead>Status</TableHead>
-
-              <TableHead>Created</TableHead>
-
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {products.length === 0 ? (
+        <div
+          className={`overflow-x-auto transition-opacity ${
+            isPending ? "opacity-50" : "opacity-100"
+          }`}
+        >
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={7} className="h-48 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <Package className="size-9 text-muted-foreground" />
-
-                    <p className="font-medium">No products found</p>
-
-                    <p className="text-sm text-muted-foreground">
-                      Try changing your filters or add a new product.
-                    </p>
-                  </div>
-                </TableCell>
+                <TableHead className="min-w-65">Product</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Stock</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead className="text-right">Action</TableHead>
               </TableRow>
-            ) : (
-              products.map((product) => (
-                <TableRow key={product.id}>
-                  {/* Product */}
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
-                        {product.images[0] ? (
-                          <Image
-                            src={product.images[0].url}
-                            alt={product.images[0].alt ?? product.name}
-                            width={48}
-                            height={48}
-                            sizes="48px"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <Package className="size-5 text-muted-foreground" />
-                        )}
+            </TableHeader>
+
+            <TableBody>
+              {products.length > 0 ? (
+                products.map((product) => (
+                  <TableRow key={product.id}>
+                    {/* Product */}
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+                          {product.images?.[0]?.url ? (
+                            <Image
+                              src={product.images[0].url}
+                              alt={product.name}
+                              fill
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <Package className="size-5 text-muted-foreground" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{product.name}</p>
+                          <p className="truncate text-sm text-muted-foreground">
+                            {product.slug}
+                          </p>
+                        </div>
                       </div>
+                    </TableCell>
 
-                      <div className="min-w-0 space-y-1">
-                        <p className="max-w-48 truncate text-sm font-medium">
-                          {product.name}
-                        </p>
+                    {/* Category */}
+                    <TableCell>
+                      <span className="text-sm">
+                        {product.category?.name ?? "Uncategorized"}
+                      </span>
+                    </TableCell>
 
-                        <p className="max-w-48 truncate text-xs text-muted-foreground">
-                          {product.slug}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
+                    {/* Price */}
+                    <TableCell className="font-medium">
+                      {formatPrice(Number(product.price))}
+                    </TableCell>
 
-                  {/* Category */}
-                  <TableCell>
-                    <span className="text-sm">{product.category.name}</span>
-                  </TableCell>
-
-                  {/* Price */}
-                  <TableCell className="font-medium tabular-nums">
-                    {formatPrice(Number(product.price))}
-                  </TableCell>
-
-                  {/* Stock */}
-                  <TableCell>
-                    <div className="space-y-1">
-                      <p className="font-medium tabular-nums">
-                        {product.stock}
-                      </p>
-
-                      {product.stock === 0 ? (
+                    {/* Stock */}
+                    <TableCell>
+                      {product.stock <= 0 ? (
                         <Badge variant="destructive">Out of stock</Badge>
-                      ) : product.stock <= 5 ? (
-                        <Badge variant="secondary">Low stock</Badge>
+                      ) : product.stock <= LOW_STOCK_THRESHOLD ? (
+                        <Badge
+                          variant="outline"
+                          className="border-amber-500/50 text-amber-600"
+                        >
+                          Low stock ({product.stock})
+                        </Badge>
                       ) : (
-                        <Badge variant="outline">In stock</Badge>
+                        <Badge
+                          variant="outline"
+                          className="border-green-500/50 text-green-600"
+                        >
+                          {product.stock} in stock
+                        </Badge>
                       )}
+                    </TableCell>
+
+                    {/* Status */}
+                    <TableCell>
+                      {product.archivedAt ? (
+                        <Badge variant="secondary">Archived</Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="border-green-500/50 text-green-600"
+                        >
+                          Active
+                        </Badge>
+                      )}
+                    </TableCell>
+
+                    {/* Created */}
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(product.createdAt)}
+                    </TableCell>
+
+                    {/* Action */}
+                    <TableCell className="text-right">
+                      <Link
+                        href={`/admin/products/${product.id}/edit`}
+                        className={buttonVariants({
+                          variant: "ghost",
+                          size: "icon",
+                        })}
+                        aria-label={`Edit ${product.name}`}
+                      >
+                        <Pencil className="size-4" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="h-32 text-center text-muted-foreground"
+                  >
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Package className="size-8 opacity-40" />
+                      <p>No products found.</p>
                     </div>
-                  </TableCell>
-
-                  {/* Status */}
-                  <TableCell>
-                    {product.archivedAt ? (
-                      <Badge variant="secondary">Archived</Badge>
-                    ) : (
-                      <Badge variant="outline">Active</Badge>
-                    )}
-                  </TableCell>
-
-                  {/* Created */}
-                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                    {formatDate(product.createdAt)}
-                  </TableCell>
-
-                  {/* Actions */}
-                  <TableCell className="text-right">
-                    <Link
-                      href={`/admin/products/${product.id}/edit`}
-                      aria-label={`Edit ${product.name}`}
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "icon",
-                      })}
-                    >
-                      <Pencil className="size-4" />
-                    </Link>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       {/* Pagination */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Page {page} of {totalPages}
+          Showing {products.length} of {total} products
         </p>
 
         <div className="flex items-center gap-2">
-          <Link
-            href={`/admin/products?${previousParams.toString()}`}
-            aria-disabled={page <= 1}
-            tabIndex={page <= 1 ? -1 : undefined}
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: page <= 1 ? "pointer-events-none opacity-50" : "",
-            })}
-          >
-            <ChevronLeft />
-            Previous
-          </Link>
+          <span className="text-sm text-muted-foreground">
+            Page {page} of {Math.max(totalPages, 1)}
+          </span>
 
-          <Link
-            href={`/admin/products?${nextParams.toString()}`}
-            aria-disabled={page >= totalPages}
-            tabIndex={page >= totalPages ? -1 : undefined}
+          <button
+            type="button"
+            disabled={page <= 1 || isPending}
+            onClick={() => navigateToPage(page - 1)}
             className={buttonVariants({
               variant: "outline",
-              size: "sm",
-              className:
-                page >= totalPages ? "pointer-events-none opacity-50" : "",
+              size: "icon",
             })}
+            aria-label="Previous page"
           >
-            Next
-            <ChevronRight />
-          </Link>
+            <ChevronLeft className="size-4" />
+          </button>
+
+          <button
+            type="button"
+            disabled={page >= totalPages || totalPages === 0 || isPending}
+            onClick={() => navigateToPage(page + 1)}
+            className={buttonVariants({
+              variant: "outline",
+              size: "icon",
+            })}
+            aria-label="Next page"
+          >
+            <ChevronRight className="size-4" />
+          </button>
         </div>
       </div>
     </div>

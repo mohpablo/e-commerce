@@ -23,7 +23,7 @@ export const productCardInclude = {
   images: {
     orderBy: { position: "asc" as const },
     take: 2,
-    select: { id: true, url: true, alt: true },
+    select: { id: true, key: true, alt: true },
   },
 } as const;
 
@@ -31,7 +31,7 @@ export const productDetailInclude = {
   category: { select: { id: true, name: true, slug: true } },
   images: {
     orderBy: { position: "asc" as const },
-    select: { id: true, url: true, alt: true },
+    select: { id: true, key: true, alt: true, position: true },
   },
 } as const;
 
@@ -50,8 +50,9 @@ export const productAdminInclude = {
     take: 1,
     select: {
       id: true,
-      url: true,
+      key: true,
       alt: true,
+      position: true,
     },
   },
 } satisfies Prisma.ProductInclude;
@@ -204,6 +205,9 @@ export const productRepository = {
     status = "active",
     sort = "newest",
   }: FindAdminProductsParams) {
+    const trimmedQ = q?.trim() ?? "";
+    const tsQuery = trimmedQ ? toTsQuery(trimmedQ) : "";
+
     const where: Prisma.ProductWhereInput = {
       ...(status === "active"
         ? { archivedAt: null }
@@ -211,21 +215,11 @@ export const productRepository = {
           ? { archivedAt: { not: null } }
           : {}),
 
-      ...(q?.trim()
+      ...(tsQuery
         ? {
             OR: [
-              {
-                name: {
-                  contains: q.trim(),
-                  mode: "insensitive",
-                },
-              },
-              {
-                slug: {
-                  contains: q.trim(),
-                  mode: "insensitive",
-                },
-              },
+              { name: { search: tsQuery } },
+              { description: { search: tsQuery } },
             ],
           }
         : {}),
@@ -255,7 +249,22 @@ export const productRepository = {
       "stock-desc": { stock: "desc" },
     } as const;
 
-    const orderBy = [sortOrders[sort], { id: "asc" as const }];
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = tsQuery
+      ? [
+          {
+            _relevance: {
+              fields: [
+                "name",
+                "description",
+              ] satisfies Prisma.ProductOrderByRelevanceFieldEnum[],
+              search: tsQuery,
+              sort: "desc",
+            },
+          },
+          sortOrders[sort],
+          { id: "asc" },
+        ]
+      : [sortOrders[sort], { id: "asc" }];
 
     const [items, total] = await prisma.$transaction([
       prisma.product.findMany({
@@ -265,10 +274,16 @@ export const productRepository = {
         orderBy,
         include: productAdminInclude,
       }),
-      prisma.product.count({ where }),
+
+      prisma.product.count({
+        where,
+      }),
     ]);
 
-    return { items, total };
+    return {
+      items,
+      total,
+    };
   },
 
   async findAdminById(id: string) {
@@ -352,7 +367,7 @@ export const productRepository = {
         const created = await tx.productImage.create({
           data: {
             productId,
-            url: image.url,
+            key: image.key,
             alt: image.alt,
             position,
           },
@@ -403,6 +418,19 @@ export const productRepository = {
         where: { productId },
         orderBy: { position: "asc" },
       });
+    });
+  },
+
+  async findImageById(productId: string, imageId: string) {
+    return prisma.productImage.findFirst({
+      where: {
+        id: imageId,
+        productId,
+      },
+      select: {
+        id: true,
+        key: true,
+      },
     });
   },
 };

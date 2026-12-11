@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "../lib/prisma";
 import { randomUUID } from "node:crypto";
+import { deleteObject, uploadObject } from "../lib/storage";
 
 import {
   OrderStatus,
@@ -8,7 +9,34 @@ import {
   UserRole,
 } from "../lib/generated/prisma/client";
 
-const image = (url: string) => `${url}?auto=format&fit=crop&w=1200&q=80`;
+function getSeedImageUrl(sourceUrl: string) {
+  const url = new URL(sourceUrl);
+
+  url.searchParams.set("fit", "crop");
+  url.searchParams.set("w", "1200");
+  url.searchParams.set("q", "80");
+  url.searchParams.set("fm", "jpg");
+
+  return url.toString();
+}
+
+async function uploadSeedImage(sourceUrl: string, key: string) {
+  const response = await fetch(getSeedImageUrl(sourceUrl));
+
+  if (!response.ok) {
+    throw new Error(`Failed to download image: ${sourceUrl}`);
+  }
+
+  const contentType = response.headers.get("content-type")?.split(";")[0];
+
+  if (contentType !== "image/jpeg") {
+    throw new Error(`Expected JPEG image but received: ${contentType}`);
+  }
+
+  const buffer = new Uint8Array(await response.arrayBuffer());
+
+  await uploadObject(key, buffer, contentType);
+}
 
 const categories = [
   {
@@ -166,7 +194,7 @@ const products = [
     stock: 24,
     categorySlug: "clothing",
     images: [
-      "https://images.unsplash.com/photo-1544966503-7cc5ac882d5f",
+      "https://images.unsplash.com/photo-1551028719-00167b16eac5",
       "https://images.unsplash.com/photo-1551028719-00167b16eac5",
     ],
   },
@@ -252,7 +280,7 @@ const products = [
     categorySlug: "home-living",
     images: [
       "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2",
-      "https://images.unsplash.com/photo-1600369671236-e74521d4b7ad",
+      "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2",
     ],
   },
 
@@ -337,7 +365,7 @@ const products = [
     stock: 39,
     categorySlug: "beauty",
     images: [
-      "https://images.unsplash.com/photo-1602874801006-e26f9e5f2f70",
+      "https://images.unsplash.com/photo-1603006905003-be475563bc59",
       "https://images.unsplash.com/photo-1603006905003-be475563bc59",
     ],
   },
@@ -381,7 +409,7 @@ const products = [
     categorySlug: "sports-fitness",
     images: [
       "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f",
-      "https://images.unsplash.com/photo-1599447292180-45fd84092ef4",
+      "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f",
     ],
   },
 
@@ -585,6 +613,46 @@ const orderSeeds = [
   },
 ];
 
+// Checks every unique seed image before anything is deleted or uploaded, and
+// reports all broken URLs at once instead of failing on the first one.
+async function verifySeedImages() {
+  const urls = [...new Set(products.flatMap((product) => product.images))];
+
+  const results = await Promise.all(
+    urls.map(async (sourceUrl) => {
+      try {
+        const response = await fetch(getSeedImageUrl(sourceUrl));
+        const contentType = response.headers
+          .get("content-type")
+          ?.split(";")[0];
+
+        await response.body?.cancel();
+
+        if (!response.ok) return `${sourceUrl} (HTTP ${response.status})`;
+        if (contentType !== "image/jpeg") {
+          return `${sourceUrl} (content-type: ${contentType})`;
+        }
+
+        return null;
+      } catch (error) {
+        const reason =
+          error instanceof Error ? error.message : "request failed";
+        return `${sourceUrl} (${reason})`;
+      }
+    }),
+  );
+
+  const failed = results.filter((result): result is string => result !== null);
+
+  if (failed.length > 0) {
+    throw new Error(
+      `These seed images could not be downloaded:\n${failed.join("\n")}`,
+    );
+  }
+
+  console.log(`✓ Verified ${urls.length} seed images`);
+}
+
 async function seedAdmin() {
   const email = "admin@gmail.com";
   const password = "Admin@123";
@@ -624,6 +692,20 @@ async function seedAdmin() {
 }
 
 async function main() {
+  // Fail fast, before anything is deleted, if any source image is broken.
+  await verifySeedImages();
+
+  // Delete existing product image files from the bucket first, while the
+  // ProductImage rows (and their keys) still exist. If this fails, the seed
+  // aborts before any database data is removed.
+  const existingImages = await prisma.productImage.findMany({
+    select: { key: true },
+  });
+
+  await Promise.all(existingImages.map((img) => deleteObject(img.key)));
+
+  console.log(`🗑️ Deleted ${existingImages.length} images from storage`);
+
   await prisma.payment.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
@@ -709,13 +791,24 @@ async function main() {
       },
     });
 
+    const imageRecords = await Promise.all(
+      product.images.map(async (sourceUrl, index) => {
+        const key = `products/${product.slug}/${index + 1}.jpg`;
+
+        // Upload the actual image to Neon Object Storage.
+        await uploadSeedImage(sourceUrl, key);
+
+        return {
+          key,
+          alt: `${product.name} product image ${index + 1}`,
+          position: index,
+          productId: createdProduct.id,
+        };
+      }),
+    );
+
     await prisma.productImage.createMany({
-      data: product.images.map((url, index) => ({
-        url: image(url),
-        alt: `${product.name} product image ${index + 1}`,
-        position: index,
-        productId: createdProduct.id,
-      })),
+      data: imageRecords,
     });
   }
 

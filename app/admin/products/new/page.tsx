@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+import { buttonVariants } from "@/components/ui/button";
+
+
+import { getCategories } from "@/services/category/category.service";
+import { CreateProductForm } from "@/components/admin/products/CreateProductForm";
+
+export default async function NewProductPage() {
+  const categories = await getCategories();
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <Link
+          href="/admin/products"
+          aria-label="Back to products"
+          className={buttonVariants({
+            variant: "outline",
+            size: "icon",
+          })}
+        >
+          <ArrowLeft />
+        </Link>
+
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Create Product
+          </h1>
+
+          <p className="text-sm text-muted-foreground">
+            Add a new product to your store.
+          </p>
+        </div>
+      </div>
+
+      <CreateProductForm categories={categories} />
+    </div>
+  );
+}

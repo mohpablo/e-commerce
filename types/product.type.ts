@@ -13,9 +13,10 @@ export type ProductDetailData = Prisma.ProductGetPayload<{
   include: typeof productDetailInclude;
 }>;
 
-export type ProductAdminData = Prisma.ProductGetPayload<{
-  include: typeof productAdminInclude;
-}>;
+export type ProductAdminData = Omit<
+  Prisma.ProductGetPayload<{ include: typeof productAdminInclude }>,
+  "price"
+> & { price: number };
 
 export type LowStockProduct = {
   id: string;
@@ -52,7 +53,7 @@ export type FindAdminProductsParams = {
 };
 
 export type ProductImageInput = {
-  url: string;
+  key: string;
   alt?: string | null;
   position?: number;
 };
@@ -60,4 +61,30 @@ export type ProductImageInput = {
 export type ProductImagePosition = {
   id: string;
   position: number;
+};
+
+export type UpdateProductInput = {
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  categoryId: string;
+};
+
+export type AdminProductEditData = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  categoryId: string;
+  images: {
+    id: string;
+    key: string;
+    url: string;
+    alt: string | null;
+    position: number;
+  }[];
 };

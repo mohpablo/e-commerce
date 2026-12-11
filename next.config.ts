@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "images.unsplash.com",
+        hostname:
+          "br-winter-recipe-b1ghspcl.storage.c-5.eu-central-1.aws.neon.tech",
       },
     ],
   },

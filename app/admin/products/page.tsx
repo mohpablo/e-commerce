@@ -1,6 +1,6 @@
-
 import { ProductsFilters } from "@/components/admin/products/productsFilters";
 import { ProductsTable } from "@/components/admin/products/productsTable";
+import { ProductsProvider } from "@/contexts/ProductsProvider";
 import { getCategories } from "@/services/category/category.service";
 import { getAdminProducts } from "@/services/product/product.service";
 import {
@@ -8,8 +8,6 @@ import {
   AdminProductStatus,
   AdminProductStock,
 } from "@/types/product.type";
-
-
 
 type Props = {
   searchParams: Promise<{
@@ -65,40 +63,34 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   ]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <ProductsProvider>
+      <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+
           <p className="text-sm text-muted-foreground">
             Manage your store products and inventory.
           </p>
         </div>
+
+        <ProductsFilters
+          categories={categories}
+          searchParams={{
+            q: params.q ?? "",
+            categoryId: params.categoryId ?? "",
+            stock: stock ?? "",
+            status,
+            sort,
+          }}
+        />
+
+        <ProductsTable
+          products={productsData.items}
+          page={productsData.page}
+          total={productsData.total}
+          totalPages={productsData.totalPages}
+        />
       </div>
-
-      <ProductsFilters
-        categories={categories}
-        searchParams={{
-          q: params.q ?? "",
-          categoryId: params.categoryId ?? "",
-          stock: stock ?? "",
-          status,
-          sort,
-        }}
-      />
-
-      <ProductsTable
-        products={productsData.items}
-        page={productsData.page}
-        total={productsData.total}
-        totalPages={productsData.totalPages}
-        searchParams={{
-          q: params.q,
-          categoryId: params.categoryId,
-          stock,
-          status,
-          sort,
-        }}
-      />
-    </div>
+    </ProductsProvider>
   );
 }
