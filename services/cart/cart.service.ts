@@ -7,6 +7,7 @@ import {
   updateCartItemSchema,
   removeCartItemSchema,
 } from "./cart.validation";
+import { getObjectUrl } from "@/lib/storage";
 
 type CartMutationData = {
   quantity: number;
@@ -141,24 +142,29 @@ export async function getCartCount(userId: string) {
 export async function getCart(userId: string) {
   const cart = await cartRepository.findByUserId(userId);
 
-  const items = (cart?.items ?? []).map((item) => {
-    const price = item.product.price.toNumber();
+  const items = await Promise.all(
+    (cart?.items ?? []).map(async (item) => {
+      const price = item.product.price.toNumber();
+      const firstImage = item.product.images[0];
 
-    return {
-      id: item.id,
-      quantity: item.quantity,
-      lineTotal: price * item.quantity,
-      product: {
-        id: item.product.id,
-        name: item.product.name,
-        slug: item.product.slug,
-        price,
-        stock: item.product.stock,
-        description:item.product.description,
-        image: item.product.images[0] ?? null,
-      },
-    };
-  });
+      return {
+        id: item.id,
+        quantity: item.quantity,
+        lineTotal: price * item.quantity,
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          slug: item.product.slug,
+          price,
+          stock: item.product.stock,
+          description: item.product.description,
+          image: firstImage
+            ? { url: await getObjectUrl(firstImage.key), alt: firstImage.alt }
+            : null,
+        },
+      };
+    }),
+  );
 
   return {
     items,
@@ -166,5 +172,3 @@ export async function getCart(userId: string) {
     subtotal: items.reduce((sum, item) => sum + item.lineTotal, 0),
   };
 }
-
-

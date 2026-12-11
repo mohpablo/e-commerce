@@ -29,7 +29,7 @@ export const cartRepository = {
                 images: {
                   orderBy: { position: "asc" },
                   take: 1,
-                  select: { url: true, alt: true },
+                  select: { key: true, alt: true },
                 },
               },
             },
