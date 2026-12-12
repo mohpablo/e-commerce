@@ -1,6 +1,4 @@
-<!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:8b7de97db3bda0b5bcc95538e65b5614655ccc05bd29518fd948d6d4e7eb6b4a -->
 
 # Store — E-commerce Portfolio
 
@@ -54,6 +52,7 @@ Fill in `.env` before running the Prisma commands. Keep credentials out of Git.
 | `NEXT_PUBLIC_APP_URL` | The app base URL used for the Paymob return and webhook URLs. Use a publicly reachable HTTPS URL for end-to-end payment testing. |
 | `PAYMOB_BASE_URL`, `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_ID`, `PAYMOB_HMAC_SECRET` | Values for your Paymob test integration. The app appends `/v1/intention/` to the base URL and sets the notification path to `/api/webhooks/paymob`. |
 | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_STORAGE_BUCKET` | Endpoint, region, credentials, and bucket name for Neon Object Storage. Update [`next.config.ts`](next.config.ts) to allow your bucket’s image hostname. |
+| `CRON_SECRET` | Secret used to authenticate Vercel reservation cleanup requests. |
 
 ```bash
 npx prisma generate --config prisma7.config.ts
@@ -85,13 +84,73 @@ npx prisma generate --config prisma7.config.ts && npx next build
 
 For a self-hosted Node deployment, start the built app with `npm start`.
 
-### Stock reservation rollout
+### Sync an existing database
 
-Before applying the stock migration, use a read-only connection to report products where `Product.stock < 0` and orders where `Order.status = 'PENDING'`. Resolve negative stock explicitly. Existing orders start with no reservation: cancellation will not increase stock, and successful callbacks on legacy pending orders need manual reconciliation.
+These steps apply the checked-in migrations for stock reservations, checkout attempts, and payment review. Run them from the project folder with Node.js 24, npm, and PostgreSQL's `psql` client installed.
 
-For the checkout attempt migration, reconcile any shoppers with more than one held order before applying the unique index. Existing orders do not get synthetic checkout attempt keys or cart snapshots.
+1. Back up the database. Pause checkout during the migration and until the updated app is deployed.
 
-New checkout orders hold stock for the Paymob intention lifetime (60 minutes) plus a 10-minute buffer. Product detail views, store listings, add-to-cart, and checkout can reclaim expired holds for the products they use. Set `CRON_SECRET` in Vercel to enable the authenticated daily cleanup as a fallback. On a plan with more frequent cron, the schedule can be shortened in `vercel.json`.
+2. Install the locked dependencies. In a Bash terminal, enter the **direct** connection string for the database you intend to update. Input is hidden; keep the URL private.
+
+   ```bash
+   npm ci
+   read -r -s -p "Direct PostgreSQL URL: " DIRECT_URL
+   printf '\n'
+   export DIRECT_URL
+   ```
+
+   Keep using this terminal for the remaining commands. Prisma uses `DIRECT_URL` before `DATABASE_URL`; both should refer to the same intended database.
+
+3. Before migrating, report negative stock and pending orders. Review the results and resolve any negative stock explicitly.
+
+   ```bash
+   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 <<'SQL'
+   BEGIN READ ONLY;
+   SELECT id, name, stock FROM "Product" WHERE stock < 0 ORDER BY id;
+   SELECT id, "createdAt" FROM "Order" WHERE status = 'PENDING' ORDER BY "createdAt";
+   COMMIT;
+   SQL
+   ```
+
+   Existing pending orders start with no reservation. Cancelling them will not increase stock; successful callbacks for those orders need manual review.
+
+   If the stock reservation migration is **already applied** but the checkout attempt migration is not, also check for shoppers with multiple held orders before applying the unique index:
+
+   ```bash
+   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 <<'SQL'
+   BEGIN READ ONLY;
+   SELECT "userId", COUNT(*) AS held_orders
+   FROM "Order"
+   WHERE "reservationState" = 'HELD'
+   GROUP BY "userId"
+   HAVING COUNT(*) > 1;
+   COMMIT;
+   SQL
+   ```
+
+   Reconcile any results before continuing. If the stock migration has not run, the `reservationState` column does not yet exist and this second query is unnecessary.
+
+4. Check the migration history:
+
+   ```bash
+   npx prisma migrate status --config prisma7.config.ts
+   ```
+
+   Pending migrations are expected. If Prisma reports a failed migration or missing migration history, stop and resolve that before proceeding.
+
+5. Apply pending migrations, regenerate the Prisma client, and check the status again:
+
+   ```bash
+   npx prisma migrate deploy --config prisma7.config.ts
+   npx prisma generate --config prisma7.config.ts
+   npx prisma migrate status --config prisma7.config.ts
+   ```
+
+   Apply migrations to a disposable test database first. The seed replaces commerce data and stored product images; it is not needed for this update.
+
+6. Deploy the updated app before reopening checkout. Configure Vercel's `DATABASE_URL` for the same database and set `CRON_SECRET`. Existing orders do not get synthetic checkout attempt keys or cart snapshots.
+
+New checkout orders hold stock for the Paymob intention lifetime (60 minutes) plus a 10-minute buffer. Product detail views, store listings, add-to-cart, and checkout can reclaim expired holds for the products they use. The authenticated Vercel cron provides daily cleanup as a fallback. On a plan with more frequent cron, the schedule can be shortened in `vercel.json`.
 
 ### Payment review
 
@@ -103,4 +162,3 @@ An unmatched payment can be reconciled when a checkout is bound to the same sign
 
 This is a portfolio project. Submitting the same checkout again reuses the original order and payment session when available. A confirmed cart or price change replaces the old hold if the new stock can be reserved. The cart keeps its items until a verified payment is applied, then removes only the purchased quantities that are still there. An older hosted payment link may still be payable after its order is replaced; late successful payments are recorded for manual review and do not reopen the order. The app does not issue refunds automatically. Use test credentials when demonstrating checkout.
 
-<!-- /coderabbit-ai-generated:v1 -->
