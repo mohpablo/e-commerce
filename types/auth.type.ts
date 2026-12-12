@@ -1,9 +1,4 @@
-import { LoginInput, SignupInput } from "@/services/auth/auth.validation";
+import type { ValidationErrors } from "@/types/ServiceResult";
 
-export type SignupErrors = Partial<Record<keyof SignupInput, string[]>> & {
-  _form?: string[];
-};
-
-export type LoginErrors = Partial<Record<keyof LoginInput, string[]>> & {
-  _form?: string[];
-};
+export type SignupErrors = ValidationErrors;
+export type LoginErrors = ValidationErrors;

@@ -1,5 +1,7 @@
 "use server";
 
+import type { ValidationErrors } from "@/types/ServiceResult";
+
 import { revalidatePath } from "next/cache";
 
 import { authorizeAdmin } from "@/lib/admin";
@@ -19,7 +21,7 @@ import { ProductImageInput, ProductImagePosition } from "@/types/product.type";
 export type ProductActionState = {
   success?: boolean;
   message?: string;
-  errors?: Record<string, string[]>;
+  errors?: ValidationErrors;
 };
 
 export type CreateProductActionState = ProductActionState & {
@@ -36,7 +38,7 @@ type ProductImageUploadResult =
     }
   | {
       success: false;
-      errors: Record<string, string[]>;
+      errors: ValidationErrors;
     };
 
 function actionError(message: string): ProductActionState {
@@ -250,13 +252,13 @@ export async function createProductAction(
   _prevState: CreateProductActionState,
   formData: FormData,
 ): Promise<CreateProductActionState> {
-  const auth = await authorizeAdmin();
-
-  if (!auth.authorized) {
-    return { errors: auth.errors };
-  }
-
   try {
+    const auth = await authorizeAdmin();
+
+    if (!auth.authorized) {
+      return { errors: auth.errors };
+    }
+
     const result = await createProduct(Object.fromEntries(formData.entries()));
 
     if (!result.success) {

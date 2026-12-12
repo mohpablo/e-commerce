@@ -32,7 +32,7 @@ export default function CheckoutForm() {
         {/* Global/Form-level error message */}
         {state?.errors?._form && (
           <div className="sm:col-span-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-            {state.errors._form}
+            {state.errors._form[0]}
           </div>
         )}
 

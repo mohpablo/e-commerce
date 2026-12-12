@@ -1,3 +1,9 @@
+import type {
+  AddProductImagesInput,
+  ReorderProductImagesInput,
+  UpdateProductInput as ValidatedUpdateProductInput,
+} from "@/services/product/product.validation";
+import type { getAdminProductById } from "@/services/product/product.service";
 import { Prisma } from "@/lib/generated/prisma/client";
 import {
   productAdminInclude,
@@ -65,39 +71,19 @@ export type FindAdminProductsParams = {
   sort?: AdminProductSort;
 };
 
-export type ProductImageInput = {
-  key: string;
-  alt?: string | null;
+export type ProductImageInput = AddProductImagesInput["images"][number] & {
   position?: number;
 };
 
-export type ProductImagePosition = {
-  id: string;
-  position: number;
-};
+export type ProductImagePosition = ReorderProductImagesInput["images"][number];
 
-export type UpdateProductInput = {
-  name: string;
-  slug: string;
-  description: string | null;
-  price: number;
-  stock: number;
-  categoryId: string;
-};
+export type UpdateProductInput = Omit<ValidatedUpdateProductInput, "productId">;
 
-export type AdminProductEditData = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  price: number;
-  stock: number;
-  categoryId: string;
-  images: {
-    id: string;
-    key: string;
-    url: string;
-    alt: string | null;
-    position: number;
-  }[];
+type AdminProduct = NonNullable<Awaited<ReturnType<typeof getAdminProductById>>>;
+
+export type AdminProductEditData = Pick<
+  AdminProduct,
+  "id" | "name" | "slug" | "description" | "price" | "stock" | "categoryId"
+> & {
+  images: Pick<AdminProduct["images"][number], "id" | "key" | "url" | "alt" | "position">[];
 };

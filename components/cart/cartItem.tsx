@@ -1,5 +1,7 @@
 "use client";
 
+import { getFirstError } from "@/helpers/errors";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -10,11 +12,6 @@ import { Button } from "@/components/ui/button";
 import { removeCartItemAction, updateCartItemAction } from "@/app/actions/cart.actions";
 import { CartLine } from "@/types/cart.type";
 import { formatPrice } from "@/lib/format";
-
-function getFirstError(errors?: Record<string, string[]>): string | undefined {
-  if (!errors) return undefined;
-  return Object.values(errors).flat()[0];
-}
 
 export function CartItemRow({ item }: { item: CartLine }) {
   const [pending, startTransition] = useTransition();

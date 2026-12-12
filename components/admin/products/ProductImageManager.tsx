@@ -1,5 +1,7 @@
 "use client";
 
+import { getFirstError } from "@/helpers/errors";
+
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -117,7 +119,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
 
         if (!upload.success) {
           throw new Error(
-            Object.values(upload.errors).flat()[0] ??
+            getFirstError(upload.errors) ??
               "Failed to generate upload URL.",
           );
         }
@@ -145,7 +147,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
 
         if (!saved.success) {
           throw new Error(
-            Object.values(saved.errors ?? {}).flat()[0] ??
+            getFirstError(saved.errors) ??
               "Failed to save uploaded image.",
           );
         }
@@ -193,7 +195,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
 
       if (!result.success) {
         throw new Error(
-          Object.values(result.errors ?? {}).flat()[0] ??
+          getFirstError(result.errors) ??
             "Failed to remove image.",
         );
       }
@@ -251,7 +253,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
 
       if (!result.success) {
         throw new Error(
-          Object.values(result.errors ?? {}).flat()[0] ??
+          getFirstError(result.errors) ??
             "Failed to reorder images.",
         );
       }

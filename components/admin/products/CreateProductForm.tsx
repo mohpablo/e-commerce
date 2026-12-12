@@ -1,5 +1,7 @@
 "use client";
 
+import { getFirstError } from "@/helpers/errors";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -99,8 +101,7 @@ export function CreateProductForm({ categories }: CreateProductFormProps) {
 
           if (!upload.success) {
             throw new Error(
-              Object.values(upload.errors).flat()[0] ??
-                "Failed to generate upload URL.",
+              getFirstError(upload.errors) ?? "Failed to generate upload URL.",
             );
           }
 
@@ -127,8 +128,7 @@ export function CreateProductForm({ categories }: CreateProductFormProps) {
 
           if (!saved.success) {
             throw new Error(
-              Object.values(saved.errors ?? {}).flat()[0] ??
-                `Failed to save ${file.name}.`,
+              getFirstError(saved.errors) ?? `Failed to save ${file.name}.`,
             );
           }
         }
@@ -354,7 +354,7 @@ export function CreateProductForm({ categories }: CreateProductFormProps) {
           >
             {state.errors._form?.[0] ??
               state.errors.auth?.[0] ??
-              Object.values(state.errors).flat()[0]}
+              getFirstError(state.errors)}
           </div>
         )}
 

@@ -16,22 +16,40 @@ export async function checkoutAction(
 ): Promise<CheckoutState> {
   const raw = Object.fromEntries(formData);
   const data = raw as unknown as CheckoutInput;
-  const user = await getCurrentUser();
+  let user: Awaited<ReturnType<typeof getCurrentUser>>;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    console.error("Unable to load checkout session:", error);
+    return {
+      errors: { _form: ["Unable to access checkout. Please try again."] },
+    };
+  }
   if (!user) redirect(`/login?callbackUrl=${encodeURIComponent("/")}`);
-  const result = await checkout(data, user);
+  const publicKey = process.env.PAYMOB_PUBLIC_KEY;
+  if (!publicKey) {
+    return {
+      errors: { _form: ["Configuration error: Missing public key."] },
+    };
+  }
+
+  let result: Awaited<ReturnType<typeof checkout>>;
+  try {
+    result = await checkout(data, user);
+  } catch (error) {
+    console.error("Checkout failed:", error);
+    return {
+      errors: {
+        _form: [
+          "Unable to complete checkout. Check your orders before trying again.",
+        ],
+      },
+    };
+  }
 
   if (!result.success) {
     return {
       errors: result.errors,
-    };
-  }
-
-  const publicKey = process.env.PAYMOB_PUBLIC_KEY;
-  if (!publicKey) {
-    return {
-      errors: {
-        _form: ["Configuration error: Missing public key."],
-      },
     };
   }
 

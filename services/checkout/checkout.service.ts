@@ -1,5 +1,8 @@
-import { CHECKOUT_SHIPPING_COST, CHECKOUT_TAX_RATE } from "@/constants/checkout";
-import z from "zod";
+import {
+  CHECKOUT_SHIPPING_COST,
+  CHECKOUT_TAX_RATE,
+} from "@/constants/checkout";
+import { getValidationErrors } from "@/helpers/validation";
 import { CheckoutInput, checkoutSchema } from "./checkout.validation";
 import { getCart } from "../cart/cart.service";
 import { CreateIntention } from "../payment/payment.service";
@@ -17,7 +20,7 @@ export async function checkout(
   if (!result.success) {
     return {
       success: false,
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: getValidationErrors(result.error),
     };
   }
 
@@ -97,7 +100,9 @@ export async function checkout(
     return {
       success: false,
       errors: {
-        _form: ["Failed to initialize payment gateway. Please try again."],
+        _form: [
+          "Failed to initialize payment gateway. Check your orders before trying again.",
+        ],
       },
     };
   }

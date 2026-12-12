@@ -30,7 +30,8 @@ import {
 } from "@/components/ui/sidebar";
 import { AuthUser } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
-import { logoutAction } from "@/app/actions/auth.action";
+import { useLogout } from "@/hooks/useLogout";
+
 
 type NavItem = {
   title: string;
@@ -94,6 +95,7 @@ type Props = {
 };
 
 export default function Sidebar({ user }: Props) {
+  const { signOut, error, pending } = useLogout();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -189,13 +191,19 @@ export default function Sidebar({ user }: Props) {
             <SidebarMenuButton
               tooltip="Sign out"
               className="text-muted-foreground hover:text-destructive"
-              onClick={() => logoutAction()}
+              onClick={signOut}
+              disabled={pending}
             >
               <LogOut />
               <span className="group-data-[collapsible=icon]:hidden">
                 Sign out
               </span>
             </SidebarMenuButton>
+            {error && (
+              <p role="alert" className="px-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

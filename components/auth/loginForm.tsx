@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import Link from "next/link";
 
-import { loginAction, signInWithGoogleAction } from "@/app/actions/auth.action";
+import { loginAction } from "@/app/actions/auth.action";
 import { PasswordEyeInput } from "@/components/auth/passwordEyeInput";
 
 import { Button } from "@/components/ui/button";
@@ -20,10 +21,7 @@ import { Label } from "@/components/ui/label";
 export function LoginForm() {
   const [state, formAction, isPending] = useActionState(loginAction, {});
 
-  const handleGoogleSignIn = async () => {
-    await signInWithGoogleAction();
-    console.log("oauth");
-  };
+  const { signIn: signInWithGoogle, error: googleError, pending: googlePending } = useGoogleSignIn();
 
   return (
     <Card className="w-full max-w-md shadow-sm">
@@ -45,8 +43,8 @@ export function LoginForm() {
         <Button
           type="button"
           className="w-full"
-          onClick={handleGoogleSignIn}
-          disabled={isPending}
+          onClick={signInWithGoogle}
+          disabled={isPending || googlePending}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -73,6 +71,10 @@ export function LoginForm() {
           </svg>
           Continue with Google
         </Button>
+
+        {googleError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">{googleError}</p>
+        )}
 
         {/* Divider */}
         <div className="my-6 flex items-center gap-3">

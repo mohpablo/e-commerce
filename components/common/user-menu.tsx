@@ -5,7 +5,6 @@ import {
   LogIn,
   LogOut,
   Package,
-  Settings,
   User as UserIcon,
   UserPlus,
 } from "lucide-react";
@@ -21,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logoutAction } from "@/app/actions/auth.action";
+import { useLogout } from "@/hooks/useLogout";
 
 type Props = {
   user?: User | null;
@@ -29,7 +28,9 @@ type Props = {
 
 export function UserMenu({ user }: Props) {
   const initial = user?.name?.charAt(0).toUpperCase();
+  const { signOut, error, pending } = useLogout();
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         render={<Button variant="ghost" className="size-9 rounded-full p-0" />}
@@ -72,7 +73,8 @@ export function UserMenu({ user }: Props) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="cursor-pointer text-destructive focus:text-destructive"
-              onClick={() => logoutAction()}
+              onClick={signOut}
+              disabled={pending}
             >
               <LogOut className="mr-2 size-4" />
               Sign out
@@ -103,5 +105,7 @@ export function UserMenu({ user }: Props) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </>
   );
 }

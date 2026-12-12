@@ -54,7 +54,7 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
-  await logout();
+  return logout();
 }
 
 export async function signInWithGoogleAction() {
@@ -64,11 +64,17 @@ export async function signInWithGoogleAction() {
     const result = await signInWithGoogle();
     url = result.url;
   } catch (error) {
-    console.error(error);
-    return;
+    console.error("Google sign-in failed:", error);
+    return {
+      errors: { _form: ["Unable to sign in with Google. Please try again."] },
+    };
   }
 
   if (url) {
     redirect(url);
   }
+
+  return {
+    errors: { _form: ["Unable to sign in with Google. Please try again."] },
+  };
 }

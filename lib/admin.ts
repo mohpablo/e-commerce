@@ -1,3 +1,4 @@
+import type { ValidationErrors } from "@/types/ServiceResult";
 import { getCurrentUser } from "@/lib/session";
 
 export type AdminAuthResult =
@@ -7,7 +8,7 @@ export type AdminAuthResult =
     }
   | {
       authorized: false;
-      errors: Record<string, string[]>;
+      errors: ValidationErrors;
     };
 
 export async function authorizeAdmin(): Promise<AdminAuthResult> {

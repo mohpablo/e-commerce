@@ -1,5 +1,7 @@
 "use client";
 
+import { getFirstError } from "@/helpers/errors";
+
 import { useActionState } from "react";
 import { ShoppingCart } from "lucide-react";
 
@@ -13,11 +15,6 @@ type Props = {
 };
 
 const initialState: CartActionState = {};
-
-function getFirstError(errors?: Record<string, string[]>): string | undefined {
-  if (!errors) return undefined;
-  return Object.values(errors).flat()[0];
-}
 
 export function AddToCartButton({ productId, productName, soldOut }: Props) {
   const [state, formAction, pending] = useActionState(

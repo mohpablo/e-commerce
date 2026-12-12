@@ -22,7 +22,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Category } from "@/types/category.type";
-import { logoutAction } from "@/app/actions/auth.action";
+import { useLogout } from "@/hooks/useLogout";
 
 
 type Props = {
@@ -36,6 +36,7 @@ const mobileLink =
 
 export function MobileNav({ categories, user }: Props) {
   const initial = user?.name?.charAt(0).toUpperCase();
+  const { signOut, error, pending } = useLogout();
   return (
     <Sheet>
       <SheetTrigger
@@ -114,11 +115,13 @@ export function MobileNav({ categories, user }: Props) {
               <Button
                 variant="outline"
                 className="w-full justify-center rounded-full text-destructive hover:text-destructive"
-                onClick={() => logoutAction()}
+                onClick={signOut}
+                disabled={pending}
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 Sign out
               </Button>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             </div>
           ) : (
             <>

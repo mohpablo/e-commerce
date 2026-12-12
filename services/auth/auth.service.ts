@@ -1,4 +1,4 @@
-import { auth , type AuthUser } from "@/lib/auth";
+import { auth, type AuthUser } from "@/lib/auth";
 import {
   LoginInput,
   loginSchema,
@@ -6,11 +6,8 @@ import {
   signupSchema,
 } from "./auth.validation";
 import { ServiceResult } from "@/types/ServiceResult";
-import { z } from "zod";
+import { getValidationErrors } from "@/helpers/validation";
 import { headers } from "next/headers";
-
-
-
 
 export async function signUp(input: SignupInput): Promise<ServiceResult> {
   const result = signupSchema.safeParse(input);
@@ -18,7 +15,7 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
   if (!result.success) {
     return {
       success: false,
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: getValidationErrors(result.error),
     };
   }
 
@@ -35,7 +32,7 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
       success: true,
     };
   } catch (error) {
-    console.log(error);
+    console.error("Sign-up failed:", error);
     return {
       success: false,
       errors: {
@@ -45,18 +42,20 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
   }
 }
 
-export async function login(input: LoginInput): Promise<ServiceResult<AuthUser>> {
+export async function login(
+  input: LoginInput,
+): Promise<ServiceResult<AuthUser>> {
   const result = loginSchema.safeParse(input);
 
   if (!result.success) {
     return {
       success: false,
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: getValidationErrors(result.error),
     };
   }
 
   try {
-     const session = await auth.api.signInEmail({
+    const session = await auth.api.signInEmail({
       body: {
         email: input.email,
         password: input.password,
@@ -68,7 +67,7 @@ export async function login(input: LoginInput): Promise<ServiceResult<AuthUser>>
       data: session.user,
     };
   } catch (error) {
-    console.log(error);
+    console.error("Sign-in failed:", error);
     return {
       success: false,
       errors: {
@@ -97,7 +96,7 @@ export async function logout(): Promise<ServiceResult> {
       success: true,
     };
   } catch (error) {
-    console.log(error);
+    console.error("Sign-out failed:", error);
     return {
       success: false,
       errors: {

@@ -1,5 +1,3 @@
-import { CheckoutInput } from "@/services/checkout/checkout.validation";
+import type { ValidationErrors } from "@/types/ServiceResult";
 
-export type CheckoutErrors = Partial<Record<keyof CheckoutInput, string[]>> & {
-  _form?: string[];
-};
+export type CheckoutErrors = ValidationErrors;
