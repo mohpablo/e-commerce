@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useProducts } from "@/contexts/productsContext";
 
 import {
   Pagination,
@@ -29,14 +30,29 @@ function getPageNumbers(currentPage: number, totalPages: number) {
   }
 
   if (currentPage >= totalPages - 2) {
-    return [1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    return [
+      1,
+      "...",
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
   }
 
-  return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
+  return [
+    1,
+    "...",
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    "...",
+    totalPages,
+  ];
 }
 
 export function ProductsPagination({ page, totalPages, sort, q }: Props) {
-  const router = useRouter();
+  const { isPending, navigate } = useProducts();
   const pathname = usePathname();
 
   if (totalPages <= 1) return null;
@@ -52,9 +68,14 @@ export function ProductsPagination({ page, totalPages, sort, q }: Props) {
     return `${pathname}?${params.toString()}`;
   };
 
-  const handleNavigate = (e: React.MouseEvent<HTMLAnchorElement>, p: number) => {
+  const handleNavigate = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    p: number,
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+      return;
     e.preventDefault();
-    router.push(createHref(p), { scroll: false });
+    if (!isPending) navigate(createHref(p));
   };
 
   const pages = getPageNumbers(page, totalPages);

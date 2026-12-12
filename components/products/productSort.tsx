@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useProducts } from "@/contexts/productsContext";
 
 import {
   Select,
@@ -24,19 +25,20 @@ export function ProductSortSelect({
   value: string;
   className?: string;
 }) {
-  const router = useRouter();
+  const { isPending, navigate } = useProducts();
   const searchParams = useSearchParams();
 
   return (
     <Select
       value={value}
+      disabled={isPending}
       items={options}
       onValueChange={(next) => {
-        if (next === null) return;
+        if (next === null || isPending) return;
         const params = new URLSearchParams(searchParams.toString());
         params.set("sort", next);
         params.delete("page");
-        router.push(`/products?${params.toString()}`);
+        navigate(`/products?${params.toString()}`, { scroll: true });
       }}
     >
       <SelectTrigger aria-label="Sort by" className={className}>

@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,12 +32,29 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
   const { isPending, navigate } = useProducts();
   const [draft, setDraft] = useState(query.q);
   const [previousSearch, setPreviousSearch] = useState(query.q);
+  const [submittedSearch, setSubmittedSearch] = useState<string | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // When history or a submitted search changes the URL, restore the applied term.
+  // Keep later typing when an earlier search completes; sync external URL changes.
   if (previousSearch !== query.q) {
     setPreviousSearch(query.q);
-    setDraft(query.q);
+    if (submittedSearch !== query.q) setDraft(query.q);
+    setSubmittedSearch(null);
   }
+
+  useEffect(() => {
+    const q = draft.trim();
+    if (isPending || q === query.q) return;
+
+    searchTimer.current = setTimeout(() => {
+      setSubmittedSearch(q);
+      navigate(inventoryHref({ ...query, q, page: 1 }), { replace: true });
+    }, 300);
+
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    };
+  }, [draft, isPending, navigate, query]);
 
   const defaultHref = inventoryHref(defaultInventoryQuery);
   const appliedFiltersHref = inventoryHref({ ...query, page: 1 });
@@ -71,7 +88,11 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
             event.preventDefault();
             const q = draft.trim();
             setDraft(q);
-            if (!isPending && q !== query.q) navigate(inventoryHref({ ...query, q, page: 1 }));
+            if (searchTimer.current) clearTimeout(searchTimer.current);
+            if (!isPending && q !== query.q) {
+              setSubmittedSearch(q);
+              navigate(inventoryHref({ ...query, q, page: 1 }), { replace: true });
+            }
           }}
         >
           <div className="relative min-w-0 flex-1">
@@ -85,7 +106,6 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Search products..."
-              readOnly={isPending}
               className="pl-9"
             />
           </div>

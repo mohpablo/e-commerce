@@ -2,70 +2,81 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { useProducts } from "@/contexts/productsContext";
 
 type Props = {
   className?: string;
 };
 
 export function SearchForm({ className }: Props) {
-  const router = useRouter();
+  const { isPending, navigate } = useProducts();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [isPending, startTransition] = useTransition();
   const urlQuery = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(urlQuery);
+  const [previousUrl, setPreviousUrl] = useState({ pathname, query: urlQuery });
+  const [submittedSearch, setSubmittedSearch] = useState<{
+    pathname: string;
+    query: string;
+  } | null>(null);
 
-  useEffect(
-    () => () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    },
-    [],
-  );
-
-  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
-  if (prevUrlQuery !== urlQuery) {
-    setPrevUrlQuery(urlQuery);
-    setQuery(urlQuery);
+  // Preserve newer typing when an earlier search finishes; follow history changes.
+  if (previousUrl.pathname !== pathname || previousUrl.query !== urlQuery) {
+    setPreviousUrl({ pathname, query: urlQuery });
+    if (
+      submittedSearch?.pathname !== pathname ||
+      submittedSearch.query !== urlQuery
+    ) {
+      setQuery(urlQuery);
+    }
+    setSubmittedSearch(null);
   }
 
-  const handleSearch = (term: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    const targetPath =
-      pathname === "/products" || pathname.startsWith("/categories/") ? pathname : "/products";
-
-    if (term.trim()) {
-      params.set("q", term.trim());
-    } else {
-      params.delete("q");
-    }
-
-    params.delete("page");
-
-    startTransition(() => {
-      router.replace(`${targetPath}?${params.toString()}`, { scroll: false });
-    });
-  };
-
-  const onChange = (value: string) => {
-    setQuery(value);
-
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  useEffect(() => {
+    const term = query.trim();
+    if (isPending || term === urlQuery) return;
 
     timeoutRef.current = setTimeout(() => {
-      handleSearch(value);
+      const params = new URLSearchParams(searchParams.toString());
+      const targetPath =
+        pathname === "/products" || pathname.startsWith("/categories/")
+          ? pathname
+          : "/products";
+      if (term) params.set("q", term);
+      else params.delete("q");
+      params.delete("page");
+      setSubmittedSearch({ pathname: targetPath, query: term });
+      const search = params.toString();
+      navigate(`${targetPath}${search ? `?${search}` : ""}`, { replace: true });
     }, 300);
-  };
+
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, [query, isPending, urlQuery, pathname, searchParams, navigate]);
 
   const onSubmit = (term: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    handleSearch(term);
+    const trimmed = term.trim();
+    if (isPending || (trimmed === urlQuery && !searchParams.has("page"))) return;
+    const params = new URLSearchParams(searchParams.toString());
+    const targetPath =
+      pathname === "/products" || pathname.startsWith("/categories/")
+        ? pathname
+        : "/products";
+    if (trimmed) params.set("q", trimmed);
+    else params.delete("q");
+    params.delete("page");
+    setSubmittedSearch(trimmed === urlQuery ? null : { pathname: targetPath, query: trimmed });
+    const search = params.toString();
+    navigate(`${targetPath}${search ? `?${search}` : ""}`, { replace: true });
   };
   return (
     <form
@@ -89,7 +100,7 @@ export function SearchForm({ className }: Props) {
           aria-label="Search products"
           placeholder="Search products"
           value={query}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
           className="h-11 rounded-xl bg-background pl-11 pr-11 dark:bg-background"
         />
         {query && (

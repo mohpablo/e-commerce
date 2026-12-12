@@ -8,8 +8,11 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const navigate = useCallback((href: string) => {
-    startTransition(() => router.push(href, { scroll: false }));
+  const navigate = useCallback((href: string, options?: { replace?: boolean; scroll?: boolean }) => {
+    startTransition(() => {
+      if (options?.replace) router.replace(href, { scroll: options?.scroll ?? false });
+      else router.push(href, { scroll: options?.scroll ?? false });
+    });
   }, [router]);
 
   return (
