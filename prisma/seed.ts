@@ -653,28 +653,37 @@ async function verifySeedImages() {
   console.log(`✓ Verified ${urls.length} seed images`);
 }
 
-async function seedAdmin() {
-  const email = "admin@gmail.com";
-  const password = "Admin@123";
-  const name = "Admin User";
+async function prepareSeedAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password?.trim()) {
+    throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD before running the seed.");
+  }
+  if (customerSeeds.some((customer) => customer.email === email)) {
+    throw new Error("ADMIN_EMAIL is reserved for a demo customer. Choose a different email.");
+  }
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
+    select: { role: true },
   });
 
   if (existingUser) {
-    await prisma.user.update({
-      where: { id: existingUser.id },
-      data: { role: "ADMIN" },
-    });
-
-    console.log(`✓ Admin already exists: ${email}`);
-    return;
+    if (existingUser.role !== UserRole.ADMIN) {
+      throw new Error("ADMIN_EMAIL belongs to an existing non-admin account. Choose a different email.");
+    }
+    console.log("✓ Seed admin already exists");
+    return null;
   }
 
+  return { email, password };
+}
+
+async function seedAdmin({ email, password }: { email: string; password: string }) {
   const { user } = await auth.api.signUpEmail({
     body: {
-      name,
+      name: "Admin User",
       email,
       password,
     },
@@ -688,12 +697,15 @@ async function seedAdmin() {
     },
   });
 
-  console.log(`✓ Admin created: ${email}`);
+  console.log("✓ Seed admin created");
 }
 
 async function main() {
+  const admin = await prepareSeedAdmin();
+
   // Fail fast, before anything is deleted, if any source image is broken.
   await verifySeedImages();
+  if (admin) await seedAdmin(admin);
 
   // Delete existing product image files from the bucket first, while the
   // ProductImage rows (and their keys) still exist. If this fails, the seed
@@ -720,9 +732,6 @@ async function main() {
   console.log("🗑️ Existing data cleared");
 
   console.log("🌱 Starting database seed...");
-
-  // admin seeding
-  await seedAdmin();
 
   // ---------------------------------------------------------
   // Categories
