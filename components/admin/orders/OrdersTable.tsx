@@ -13,9 +13,12 @@ import {
 } from "@/components/ui/table";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getAdminOrders } from "@/services/order/order.service";
+import { DeleteStaleOrders } from "./AdvanceOrder";
 
 export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdminOrders>> & { query: AdminOrdersQuery } }) {
   return (
+    <div className="space-y-6">
+    <DeleteStaleOrders />
     <OrdersLayout
       query={data.query}
       total={data.total}
@@ -70,6 +73,7 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
                   >
                     Payments
                   </Link>
+                  {item.canDeleteStale && <DeleteStaleOrders id={item.id} />}
                 </TableCell>
               </TableRow>
             ))
@@ -79,5 +83,6 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
         </TableBody>
       </Table>
     </OrdersLayout>
+    </div>
   );
 }

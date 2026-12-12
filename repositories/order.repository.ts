@@ -5,6 +5,12 @@ import { CreateOrderData } from "@/types/order.type";
 import { Prisma } from "@/lib/generated/prisma/client";
 import type { AdminOrdersRepositoryQuery } from "@/types/order.type";
 
+function staleOrdersWhere(cutoff: Date, id?: string): Prisma.OrderWhereInput {
+  return { ...(id ? { id } : {}), status: OrderStatus.PENDING, createdAt: { lt: cutoff }, payments: { none: {} } };
+}
+
+class StaleOrdersChanged extends Error {}
+
 export const orderRepository = {
   findAdminById(id: string) {
     return prisma.order.findUnique({ where: { id }, include: { items: true, payments: { orderBy: { createdAt: "desc" } }, user: { select: { role: true } } } });
@@ -18,8 +24,29 @@ export const orderRepository = {
     return prisma.order.findMany({ where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize, select: { id: true, status: true, total: true, createdAt: true } });
   },
 
-  advanceStatus(id: string, from: OrderStatus, to: OrderStatus) {
-    return prisma.order.updateMany({ where: { id, status: from }, data: { status: to } });
+  advanceStatus(id: string, from: OrderStatus, to: OrderStatus, updatedAt: Date) {
+    return prisma.order.updateMany({ where: { id, status: from, updatedAt }, data: { status: to } });
+  },
+
+  updateShipping(id: string, status: OrderStatus, updatedAt: Date, data: { shippingName: string; shippingEmail: string; shippingPhone: string; shippingAddress: string; shippingCity: string }) {
+    return prisma.order.updateMany({ where: { id, status, updatedAt }, data });
+  },
+
+  countStaleOrders(cutoff: Date, id?: string) {
+    return prisma.order.count({ where: staleOrdersWhere(cutoff, id) });
+  },
+
+  async deleteStaleOrders(cutoff: Date, expected: number, id?: string) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const result = await tx.order.deleteMany({ where: staleOrdersWhere(cutoff, id) });
+        if (result.count !== expected) throw new StaleOrdersChanged();
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof StaleOrdersChanged) return false;
+      throw error;
+    }
   },
 
   async createWithActiveProducts(

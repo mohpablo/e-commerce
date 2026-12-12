@@ -83,6 +83,7 @@ export async function checkout(
   const res = await CreateIntention({
     amount: pricing.totalInCents,
     currency: "EGP",
+    expiration: 3600,
     special_reference: order.id,
     billing_data: {
       email: user.email,

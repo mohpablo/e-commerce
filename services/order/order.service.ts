@@ -1,5 +1,5 @@
 import { getValidationErrors } from "@/helpers/validation";
-import { advanceOrderSchema } from "./order.validation";
+import { advanceOrderSchema, deleteStaleOrdersSchema, shippingOrderSchema } from "./order.validation";
 import type { ServiceResult } from "@/types/ServiceResult";
 import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
@@ -86,11 +86,26 @@ export async function handlePaymobWebhook(
 
   const order = await orderRepository.findById(localOrderId);
 
+  function logUnmatchedPayment(reason: string) {
+    console.error("Paymob webhook requires manual review:", {
+      reason,
+      paymobTransactionId,
+      orderId: localOrderId,
+      paymobOrderId,
+      amountCents,
+      currency: transaction.currency,
+    });
+  }
+
   if (!order) {
+    logUnmatchedPayment("Order not found");
     return { body: { status: "Order not found" }, status: 404 };
   }
 
   if (order.status !== "PENDING") {
+    if (order.status === "CANCELLED" && isSuccess && !transaction.pending) {
+      logUnmatchedPayment("Successful payment for cancelled order");
+    }
     return { body: { status: "Already processed" }, status: 200 };
   }
   if (transaction.pending) {
@@ -125,6 +140,17 @@ export async function handlePaymobWebhook(
     });
   }
 
+  if (!updated) {
+    // The order may have been cancelled or deleted after the initial read.
+    try {
+      const current = await orderRepository.findById(localOrderId);
+      if (!current) logUnmatchedPayment("Order deleted while processing payment");
+      else if (current.status === "CANCELLED" && isSuccess && !transaction.pending) logUnmatchedPayment("Successful payment for cancelled order");
+    } catch (error) {
+      logUnmatchedPayment("Unable to check order after Paymob update");
+      console.error("Unable to check order after Paymob update:", error);
+    }
+  }
   return { body: { status: updated ? "success" : "Already processed" }, status: 200 };
 }
 
@@ -197,8 +223,9 @@ export async function getAdminOrders(query: AdminOrdersQuery) {
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
+  const cutoff = Date.now() - DAY_IN_MS;
   return adminTableResult(
-    items.map((item) => ({ ...item, total: Number(item.total) })),
+    items.map((item) => ({ ...item, total: Number(item.total), canDeleteStale: item.status === "PENDING" && item.createdAt.getTime() < cutoff && item.payments.length === 0 })),
     total,
   );
 }
@@ -206,7 +233,8 @@ export async function getAdminOrders(query: AdminOrdersQuery) {
 
 export async function getAdminOrderById(id: string) {
   await requireAdminPage();
-  return orderRepository.findAdminById(id);
+  const order = await orderRepository.findAdminById(id);
+  return order && { ...order, canDeleteStale: order.status === "PENDING" && order.createdAt.getTime() < Date.now() - DAY_IN_MS && order.payments.length === 0 };
 }
 
 export async function getAdminCustomerOrders(userId: string, requested: number) {
@@ -218,13 +246,56 @@ export async function getAdminCustomerOrders(userId: string, requested: number) 
   return { total, pages, page, orders };
 }
 
-export async function advanceAdminOrder(id: unknown, from: unknown): Promise<ServiceResult<{ status: string }>> {
+export async function advanceAdminOrder(id: unknown, from: unknown, target: unknown, updatedAt: unknown): Promise<ServiceResult<{ status: string }>> {
   const auth = await authorizeAdmin();
   if (!auth.authorized) return { success: false, errors: auth.errors };
-  const parsed = advanceOrderSchema.safeParse({ id, status: from });
+  const parsed = advanceOrderSchema.safeParse({ id, status: from, target, updatedAt });
   if (!parsed.success) return { success: false, errors: getValidationErrors(parsed.error) };
-  const to = parsed.data.status === "PROCESSING" ? "SHIPPED" : "DELIVERED";
-  const result = await orderRepository.advanceStatus(parsed.data.id, parsed.data.status, to);
+  const transitions: Record<typeof parsed.data.status, readonly OrderStatus[]> = {
+    PENDING: ["CANCELLED"],
+    PROCESSING: ["SHIPPED", "CANCELLED"],
+    SHIPPED: ["PROCESSING", "DELIVERED", "CANCELLED"],
+    DELIVERED: ["SHIPPED"],
+  };
+  const to = parsed.data.target;
+  if (!transitions[parsed.data.status].includes(to)) return { success: false, errors: { _form: ["This status change is not allowed."] } };
+  const result = await orderRepository.advanceStatus(parsed.data.id, parsed.data.status, to, new Date(parsed.data.updatedAt));
   if (!result.count) return { success: false, errors: { _form: ["The order changed. Refresh the page and try again."] } };
   return { success: true, data: { status: to } };
+}
+
+export async function updateAdminOrderShipping(input: unknown): Promise<ServiceResult> {
+  const auth = await authorizeAdmin();
+  if (!auth.authorized) return { success: false, errors: auth.errors };
+  const parsed = shippingOrderSchema.safeParse(input);
+  if (!parsed.success) return { success: false, errors: getValidationErrors(parsed.error) };
+  const { id, status, updatedAt, name, email, phone, address, city } = parsed.data;
+  const result = await orderRepository.updateShipping(id, status, new Date(updatedAt), {
+    shippingName: name, shippingEmail: email, shippingPhone: phone, shippingAddress: address, shippingCity: city,
+  });
+  if (!result.count) return { success: false, errors: { _form: ["The order changed. Refresh the page and try again."] } };
+  return { success: true };
+}
+
+export async function getStaleOrdersPreview(id?: string): Promise<ServiceResult<{ cutoff: string; count: number }>> {
+  const auth = await authorizeAdmin();
+  if (!auth.authorized) return { success: false, errors: auth.errors };
+  if (id !== undefined && (typeof id !== "string" || !id)) return { success: false, errors: { _form: ["Invalid order."] } };
+  const cutoff = new Date(Date.now() - DAY_IN_MS);
+  const count = await orderRepository.countStaleOrders(cutoff, id);
+  return { success: true, data: { cutoff: cutoff.toISOString(), count } };
+}
+
+export async function deleteAdminStaleOrders(input: unknown): Promise<ServiceResult<{ count: number }>> {
+  const auth = await authorizeAdmin();
+  if (!auth.authorized) return { success: false, errors: auth.errors };
+  const parsed = deleteStaleOrdersSchema.safeParse(input);
+  if (!parsed.success) return { success: false, errors: getValidationErrors(parsed.error) };
+  const { id, count } = parsed.data;
+  if (id && count !== 1) return { success: false, errors: { _form: ["Invalid order count."] } };
+  const cutoff = new Date(parsed.data.cutoff);
+  if (cutoff.getTime() > Date.now() - DAY_IN_MS) return { success: false, errors: { _form: ["Invalid cutoff. Refresh the page and try again."] } };
+  const deleted = await orderRepository.deleteStaleOrders(cutoff, count, id);
+  if (!deleted) return { success: false, errors: { _form: ["Eligible orders changed. Refresh and confirm the new count."] } };
+  return { success: true, data: { count } };
 }
