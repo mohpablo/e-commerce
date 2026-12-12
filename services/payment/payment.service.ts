@@ -25,7 +25,7 @@ export async function CreateIntention(
   const response = await fetch(`${BASE_URL}/v1/intention/`, {
     method: "POST",
     headers: {
-      Authorization: `"token"  ${KEY}`,
+      Authorization: `Token ${KEY}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

@@ -1,4 +1,5 @@
 import { getValidationErrors } from "@/helpers/validation";
+import { ORDER_CHANGED_ERROR } from "@/helpers/errors";
 import { advanceOrderSchema, deleteStaleOrdersSchema, shippingOrderSchema } from "./order.validation";
 import type { ServiceResult } from "@/types/ServiceResult";
 import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
@@ -260,7 +261,7 @@ export async function advanceAdminOrder(id: unknown, from: unknown, target: unkn
   const to = parsed.data.target;
   if (!transitions[parsed.data.status].includes(to)) return { success: false, errors: { _form: ["This status change is not allowed."] } };
   const result = await orderRepository.advanceStatus(parsed.data.id, parsed.data.status, to, new Date(parsed.data.updatedAt));
-  if (!result.count) return { success: false, errors: { _form: ["The order changed. Refresh the page and try again."] } };
+  if (!result.count) return { success: false, errors: { _form: [ORDER_CHANGED_ERROR] } };
   return { success: true, data: { status: to } };
 }
 
@@ -273,7 +274,7 @@ export async function updateAdminOrderShipping(input: unknown): Promise<ServiceR
   const result = await orderRepository.updateShipping(id, status, new Date(updatedAt), {
     shippingName: name, shippingEmail: email, shippingPhone: phone, shippingAddress: address, shippingCity: city,
   });
-  if (!result.count) return { success: false, errors: { _form: ["The order changed. Refresh the page and try again."] } };
+  if (!result.count) return { success: false, errors: { _form: [ORDER_CHANGED_ERROR] } };
   return { success: true };
 }
 

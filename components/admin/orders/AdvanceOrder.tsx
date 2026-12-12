@@ -3,7 +3,8 @@
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { advanceOrder, deleteStaleOrders, previewStaleOrders, saveOrderShipping, type OrderActionState } from "@/app/actions/order.action";
-import { getFirstError } from "@/helpers/errors";
+import { getFirstError, ORDER_CHANGED_ERROR } from "@/helpers/errors";
+import type { ValidationErrors } from "@/types/ServiceResult";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,24 +22,38 @@ const transitions: Record<Status, Target[]> = {
   CANCELLED: [],
 };
 
+function orderChanged(errors?: ValidationErrors) {
+  return errors?._form?.includes(ORDER_CHANGED_ERROR) ?? false;
+}
+
+function displayError(errors?: ValidationErrors) {
+  return orderChanged(errors)
+    ? "The order changed. Review the latest details before trying again."
+    : getFirstError(errors);
+}
+
 export function AdvanceOrder({ id, status, updatedAt }: { id: string; status: Status; updatedAt: string }) {
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
   const [state, action, pending] = useActionState(async (previous: OrderActionState, data: FormData) => {
     const result = await advanceOrder(previous, data);
+    setShowErrors(Boolean(result.errors));
     if (result.success) {
       setTarget(null);
       setFeedback(result.message ?? null);
+      router.refresh();
+    } else if (orderChanged(result.errors)) {
       router.refresh();
     }
     return result;
   }, {});
 
-  if (!transitions[status].length) return null;
+  if (!transitions[status].length && !target) return null;
   return <div className="space-y-2">
     <div className="flex flex-wrap gap-2">{transitions[status].map((next) => (
-      <Button key={next} variant={next === "CANCELLED" ? "destructive" : "outline"} onClick={() => { setFeedback(null); setTarget(next); }}>
+      <Button key={next} variant={next === "CANCELLED" ? "destructive" : "outline"} onClick={() => { setFeedback(null); setShowErrors(false); setTarget(next); }}>
         Mark {next.toLowerCase()}
       </Button>
     ))}</div>
@@ -54,9 +69,9 @@ export function AdvanceOrder({ id, status, updatedAt }: { id: string; status: St
           <input type="hidden" name="status" value={status} />
           <input type="hidden" name="updatedAt" value={updatedAt} />
           <input type="hidden" name="target" value={target ?? ""} />
-          {state.errors && <p role="alert" className="text-sm text-destructive">{getFirstError(state.errors)}</p>}
+          {showErrors && state.errors && <p role="alert" className="text-sm text-destructive">{displayError(state.errors)}</p>}
           <div className="flex gap-2">
-            <Button type="submit" disabled={pending}>{pending ? "Saving..." : "Confirm"}</Button>
+            <Button type="submit" disabled={pending || !target || !transitions[status].includes(target)}>{pending ? "Saving..." : "Confirm"}</Button>
             <AlertDialogClose render={<Button type="button" variant="outline" disabled={pending} />}>Back</AlertDialogClose>
           </div>
         </form>
@@ -116,15 +131,20 @@ export function DeleteStaleOrders({ id, details = false, rowActions }: { id?: st
 
 type Shipping = { name: string; email: string; phone: string; address: string; city: string };
 
-export function EditOrderShipping({ id, status, updatedAt, shipping }: { id: string; status: "PENDING" | "PROCESSING"; updatedAt: string; shipping: Shipping }) {
+export function EditOrderShipping({ id, status, updatedAt, shipping }: { id: string; status: Status; updatedAt: string; shipping: Shipping }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [draft, setDraft] = useState(shipping);
+  const [showErrors, setShowErrors] = useState(false);
   const [state, action, pending] = useActionState(async (previous: OrderActionState, data: FormData) => {
     const result = await saveOrderShipping(previous, data);
+    setShowErrors(Boolean(result.errors));
     if (result.success) {
       setEditing(false);
       setFeedback(result.message ?? null);
+      router.refresh();
+    } else if (orderChanged(result.errors)) {
       router.refresh();
     }
     return result;
@@ -136,20 +156,23 @@ export function EditOrderShipping({ id, status, updatedAt, shipping }: { id: str
     { name: "address", label: "Street address", maxLength: 120 },
     { name: "city", label: "City", maxLength: 60 },
   ];
+  const canEdit = status === "PENDING" || status === "PROCESSING";
+  if (!editing && !canEdit) return null;
   return <div className="space-y-3">
     {feedback && <p role="status" className="text-sm">{feedback}</p>}
-    {!editing ? <Button type="button" variant="outline" onClick={() => { setFeedback(null); setEditing(true); }}>Edit shipping details</Button> :
+    {!editing ? <Button type="button" variant="outline" onClick={() => { setFeedback(null); setDraft(shipping); setShowErrors(false); setEditing(true); }}>Edit shipping details</Button> :
       <form action={action} className="space-y-4">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="status" value={status} />
         <input type="hidden" name="updatedAt" value={updatedAt} />
         {fields.map(({ name, label, type, maxLength }) => <div key={name} className="space-y-2">
           <Label htmlFor={`shipping-${name}`}>{label}</Label>
-          <Input id={`shipping-${name}`} name={name} type={type ?? "text"} maxLength={maxLength} defaultValue={shipping[name]} required aria-invalid={!!state.errors?.[name]} />
-          {state.errors?.[name]?.[0] && <p role="alert" className="text-sm text-destructive">{state.errors[name][0]}</p>}
+          <Input id={`shipping-${name}`} name={name} type={type ?? "text"} maxLength={maxLength} value={draft[name]} onChange={(event) => setDraft((previous) => ({ ...previous, [name]: event.target.value }))} required aria-invalid={showErrors && !!state.errors?.[name]} />
+          {showErrors && state.errors?.[name]?.[0] && <p role="alert" className="text-sm text-destructive">{state.errors[name][0]}</p>}
         </div>)}
-        {(state.errors?._form || state.errors?.auth) && <p role="alert" className="text-sm text-destructive">{getFirstError(state.errors)}</p>}
-        <div className="flex gap-2"><Button type="submit" disabled={pending}>{pending ? "Saving..." : "Save shipping"}</Button><Button type="button" variant="outline" disabled={pending} onClick={() => setEditing(false)}>Cancel</Button></div>
+        {showErrors && (state.errors?._form || state.errors?.auth) && <p role="alert" className="text-sm text-destructive">{displayError(state.errors)}</p>}
+        {!canEdit && <p role="status" className="text-sm text-muted-foreground">Shipping details can no longer be edited for this order. You can copy your changes before closing.</p>}
+        <div className="flex gap-2"><Button type="submit" disabled={pending || !canEdit}>{pending ? "Saving..." : "Save shipping"}</Button><Button type="button" variant="outline" disabled={pending} onClick={() => setEditing(false)}>Cancel</Button></div>
       </form>}
   </div>;
 }
