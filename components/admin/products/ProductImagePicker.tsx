@@ -5,6 +5,9 @@ import type { ChangeEvent } from "react";
 
 import { FileImage, ImagePlus, X } from "lucide-react";
 
+import { MAX_PRODUCT_IMAGES } from "@/constants/product";
+
+
 import { Button } from "@/components/ui/button";
 
 import {
@@ -14,22 +17,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { productImageAccept, validateProductImageSelection } from "./productImageUpload";
 
 type ProductImagePickerProps = {
   files: File[];
   onFilesChange: (files: File[]) => void;
   disabled?: boolean;
 };
-
-const MAX_IMAGES = 10;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const allowedImageTypes = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-];
 
 export function ProductImagePicker({
   files,
@@ -45,24 +39,9 @@ export function ProductImagePicker({
 
     if (!selectedFiles.length) return;
 
-    setError(null);
-
-    if (files.length + selectedFiles.length > MAX_IMAGES) {
-      setError(`You can select up to ${MAX_IMAGES} images.`);
-      return;
-    }
-
-    for (const file of selectedFiles) {
-      if (!allowedImageTypes.includes(file.type)) {
-        setError(`${file.name} has an unsupported format.`);
-        return;
-      }
-
-      if (file.size > MAX_FILE_SIZE) {
-        setError(`${file.name} exceeds the 5 MB limit.`);
-        return;
-      }
-    }
+    const validationError = validateProductImageSelection(selectedFiles, files.length);
+    setError(validationError ?? null);
+    if (validationError) return;
 
     onFilesChange([...files, ...selectedFiles]);
   }
@@ -85,7 +64,7 @@ export function ProductImagePicker({
           </div>
 
           <span className="text-xs text-muted-foreground">
-            {files.length}/{MAX_IMAGES}
+            {files.length}/{MAX_PRODUCT_IMAGES}
           </span>
         </div>
       </CardHeader>
@@ -94,9 +73,9 @@ export function ProductImagePicker({
         <input
           id="product-images"
           type="file"
-          accept={allowedImageTypes.join(",")}
+          accept={productImageAccept}
           multiple
-          disabled={disabled || files.length >= MAX_IMAGES}
+          disabled={disabled || files.length >= MAX_PRODUCT_IMAGES}
           onChange={handleFileChange}
           className="hidden"
         />
@@ -105,7 +84,7 @@ export function ProductImagePicker({
           type="button"
           variant="outline"
           className="w-full"
-          disabled={disabled || files.length >= MAX_IMAGES}
+          disabled={disabled || files.length >= MAX_PRODUCT_IMAGES}
           onClick={() => {
             document.getElementById("product-images")?.click();
           }}

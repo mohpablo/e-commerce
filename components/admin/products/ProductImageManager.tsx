@@ -27,27 +27,21 @@ import {
 } from "@/components/ui/card";
 
 import {
-  addProductImagesAction,
-  createProductImageUploadUrlAction,
   removeProductImageAction,
   reorderProductImagesAction,
 } from "@/app/actions/product.action";
 
+import { MAX_PRODUCT_IMAGES } from "@/constants/product";
+
+
+
 import type { AdminProductEditData } from "@/types/product.type";
+import { productImageAccept, ProductImageUploadResult, uploadProductImages, validateProductImageSelection } from "./productImageUpload";
+import { ProductImageUploadResults } from "./ProductImageUploadResults";
 
 type ProductImageManagerProps = {
   product: AdminProductEditData;
 };
-
-const MAX_IMAGES = 10;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const allowedImageTypes = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-];
 
 export function ProductImageManager({ product }: ProductImageManagerProps) {
   const router = useRouter();
@@ -61,6 +55,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
     message: string;
   } | null>(null);
 
+  const [uploadResults, setUploadResults] = useState<ProductImageUploadResult[] | null>(null);
   const images = product.images;
 
   // ====================================================
@@ -75,100 +70,21 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
     if (!files.length || isBusy) return;
 
     setFeedback(null);
+    setUploadResults(null);
 
-    if (images.length + files.length > MAX_IMAGES) {
-      setFeedback({
-        type: "error",
-        message: `You can add up to ${MAX_IMAGES} images per product.`,
-      });
-
+    const validationError = validateProductImageSelection(files, images.length);
+    if (validationError) {
+      setFeedback({ type: "error", message: validationError });
       return;
-    }
-
-    for (const file of files) {
-      if (!allowedImageTypes.includes(file.type)) {
-        setFeedback({
-          type: "error",
-          message: `${file.name} has an unsupported format.`,
-        });
-
-        return;
-      }
-
-      if (file.size > MAX_FILE_SIZE) {
-        setFeedback({
-          type: "error",
-          message: `${file.name} exceeds the 5 MB upload limit.`,
-        });
-
-        return;
-      }
     }
 
     setIsBusy(true);
 
-    let uploadedCount = 0;
-
     try {
-      for (const file of files) {
-        // 1. Generate a presigned upload URL.
-        const upload = await createProductImageUploadUrlAction(
-          product.id,
-          file.type,
-        );
+      const results = await uploadProductImages(product.id, files, product.name);
+      setUploadResults(results);
 
-        if (!upload.success) {
-          throw new Error(
-            getFirstError(upload.errors) ??
-              "Failed to generate upload URL.",
-          );
-        }
-
-        // 2. Upload directly to Neon Object Storage.
-        const response = await fetch(upload.data.url, {
-          method: "PUT",
-          headers: {
-            "Content-Type": file.type,
-          },
-          body: file,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to upload ${file.name}.`);
-        }
-
-        // 3. Register the uploaded image in PostgreSQL.
-        const saved = await addProductImagesAction(product.id, [
-          {
-            key: upload.data.key,
-            alt: product.name,
-          },
-        ]);
-
-        if (!saved.success) {
-          throw new Error(
-            getFirstError(saved.errors) ??
-              "Failed to save uploaded image.",
-          );
-        }
-
-        uploadedCount++;
-      }
-
-      setFeedback({
-        type: "success",
-        message: `${uploadedCount} image${uploadedCount > 1 ? "s" : ""} uploaded successfully.`,
-      });
-
-      router.refresh();
-    } catch (error) {
-      setFeedback({
-        type: "error",
-        message:
-          error instanceof Error ? error.message : "Failed to upload images.",
-      });
-
-      if (uploadedCount > 0) {
+      if (results.some((result) => result.status === "saved")) {
         router.refresh();
       }
     } finally {
@@ -287,7 +203,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
           </div>
 
           <span className="text-xs text-muted-foreground">
-            {images.length}/{MAX_IMAGES}
+            {images.length}/{MAX_PRODUCT_IMAGES}
           </span>
         </div>
       </CardHeader>
@@ -297,10 +213,10 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
         <input
           ref={fileInputRef}
           type="file"
-          accept={allowedImageTypes.join(",")}
+          accept={productImageAccept}
           multiple
           className="hidden"
-          disabled={isBusy || images.length >= MAX_IMAGES}
+          disabled={isBusy || images.length >= MAX_PRODUCT_IMAGES}
           onChange={handleUpload}
         />
 
@@ -308,7 +224,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
           type="button"
           variant="outline"
           className="w-full"
-          disabled={isBusy || images.length >= MAX_IMAGES}
+          disabled={isBusy || images.length >= MAX_PRODUCT_IMAGES}
           onClick={() => fileInputRef.current?.click()}
         >
           {isBusy ? (
@@ -337,6 +253,8 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
             {feedback.message}
           </div>
         )}
+
+        {uploadResults && <ProductImageUploadResults results={uploadResults} />}
 
         {/* Empty State */}
         {images.length === 0 ? (

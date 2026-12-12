@@ -51,7 +51,7 @@ export default async function ProductsPage({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
               <Suspense
                 fallback={
-                  <div className="h-12 w-12 animate-pulse rounded-full bg-muted" />
+                  <div className="h-11 w-full animate-pulse rounded-xl bg-muted sm:max-w-sm" />
                 }
               >
                 <SearchForm />

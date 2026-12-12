@@ -67,7 +67,7 @@ export default async function CategoryPage({
 
               <Suspense
                 fallback={
-                  <div className="h-10 w-full animate-pulse rounded-full bg-muted sm:w-48" />
+                  <div className="h-11 w-full animate-pulse rounded-xl bg-muted sm:max-w-sm" />
                 }
               >
                 <SearchForm />

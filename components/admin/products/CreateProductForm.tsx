@@ -8,13 +8,7 @@ import Link from "next/link";
 
 import { LoaderCircle, Plus } from "lucide-react";
 
-import {
-  createProductAction,
-  createProductImageUploadUrlAction,
-  addProductImagesAction,
-} from "@/app/actions/product.action";
-
-import type { CreateProductActionState } from "@/app/actions/product.action";
+import { createProductAction, type CreateProductActionState } from "@/app/actions/product.action";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +40,10 @@ import {
 
 import { ProductImagePicker } from "./ProductImagePicker";
 
+
 import type { Category } from "@/types/category.type";
+import { ProductImageUploadResult, uploadProductImages } from "./productImageUpload";
+import { ProductImageUploadResults } from "./ProductImageUploadResults";
 
 type CreateProductFormProps = {
   categories: Category[];
@@ -65,91 +62,33 @@ export function CreateProductForm({ categories }: CreateProductFormProps) {
   const [categoryId, setCategoryId] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
 
-  const [isUploadingImages, setIsUploadingImages] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
+  const [uploadResults, setUploadResults] = useState<ProductImageUploadResult[] | null>(null);
   const startedProductId = useRef<string | null>(null);
+  const isUploadingImages = Boolean(state.productId && selectedImages.length > 0 && !uploadResults);
 
   useEffect(() => {
     const productId = state.productId;
+    if (!state.success || !productId || startedProductId.current === productId) return;
 
-    if (!state.success || !productId) return;
+    startedProductId.current = productId;
+    const editUrl = `/admin/products/${productId}/edit`;
 
-    const createdProductId = productId;
+    if (selectedImages.length === 0) {
+      router.replace(editUrl);
+      return;
+    }
 
-    // Prevent duplicate uploads during re-renders.
-    if (startedProductId.current === createdProductId) return;
+    async function finishCreation(createdProductId: string) {
+      const results = await uploadProductImages(createdProductId, selectedImages, null);
+      setUploadResults(results);
 
-    startedProductId.current = createdProductId;
-
-    async function uploadImages() {
-      if (selectedImages.length === 0) {
-        router.replace(`/admin/products/${createdProductId}/edit`);
-        return;
-      }
-
-      setIsUploadingImages(true);
-      setUploadError(null);
-
-      try {
-        for (const file of selectedImages) {
-          // 1. Generate a presigned upload URL.
-          const upload = await createProductImageUploadUrlAction(
-            createdProductId,
-            file.type,
-          );
-
-          if (!upload.success) {
-            throw new Error(
-              getFirstError(upload.errors) ?? "Failed to generate upload URL.",
-            );
-          }
-
-          // 2. Upload directly to Neon Object Storage.
-          const response = await fetch(upload.data.url, {
-            method: "PUT",
-            headers: {
-              "Content-Type": file.type,
-            },
-            body: file,
-          });
-
-          if (!response.ok) {
-            throw new Error(`Failed to upload ${file.name}.`);
-          }
-
-          // 3. Register image in PostgreSQL.
-          const saved = await addProductImagesAction(createdProductId, [
-            {
-              key: upload.data.key,
-              alt: null,
-            },
-          ]);
-
-          if (!saved.success) {
-            throw new Error(
-              getFirstError(saved.errors) ?? `Failed to save ${file.name}.`,
-            );
-          }
-        }
-
-        // All images uploaded successfully.
-        router.replace(`/admin/products/${createdProductId}/edit`);
+      if (results.every((result) => result.status === "saved")) {
+        router.replace(editUrl);
         router.refresh();
-      } catch (error) {
-        console.error("Product image upload failed:", error);
-
-        setUploadError(
-          error instanceof Error
-            ? error.message
-            : "Some images could not be uploaded.",
-        );
-      } finally {
-        setIsUploadingImages(false);
       }
     }
 
-    void uploadImages();
+    void finishCreation(productId);
   }, [state.success, state.productId, selectedImages, router]);
 
   const isLocked = isPending || isUploadingImages || !!state.productId;
@@ -376,25 +315,16 @@ export function CreateProductForm({ categories }: CreateProductFormProps) {
           </div>
         )}
 
-        {uploadError && (
-          <div
-            role="alert"
-            className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
-          >
-            <p className="text-sm text-destructive">
-              Product created, but image uploading was unsuccessful:{" "}
-              {uploadError}
-            </p>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                router.push(`/admin/products/${state.productId}/edit`);
-              }}
+        {uploadResults?.some((result) => result.status === "failed") && (
+          <div className="space-y-3">
+            <p className="text-sm">Product created. You can add any missing images on the edit page.</p>
+            <ProductImageUploadResults results={uploadResults} />
+            <Link
+              href={`/admin/products/${state.productId}/edit`}
+              className={buttonVariants({ variant: "outline" })}
             >
               Continue to Edit Product
-            </Button>
+            </Link>
           </div>
         )}
 
