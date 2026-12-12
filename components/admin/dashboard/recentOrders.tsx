@@ -28,7 +28,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
 
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
+          <Table aria-label="Recent orders">
             <TableHeader>
               <TableRow>
                 <TableHead>Customer</TableHead>

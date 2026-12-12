@@ -1,3 +1,7 @@
+import { requireAdminPage } from "@/lib/admin";
+import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
+import type { AdminTableQuery } from "@/types/adminTable.type";
 import {
   getPercentageChange,
   getPreviousPeriodStart,
@@ -25,4 +29,13 @@ export async function getCustomerStats(
       percentageChange,
     },
   };
+}
+
+export async function getAdminCustomers(query: AdminTableQuery) {
+  await requireAdminPage();
+  const { items, total } = await userRepository.findAdminPage({
+    ...query,
+    pageSize: ADMIN_TABLE_PAGE_SIZE,
+  });
+  return adminTableResult(items, total);
 }

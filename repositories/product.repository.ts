@@ -283,21 +283,17 @@ export const productRepository = {
     });
   },
 
-  async archive(id: string) {
-    return prisma.product.update({
-      where: { id },
-      data: {
-        archivedAt: new Date(),
-      },
+  async setArchived(id: string, archived: boolean) {
+    return prisma.product.updateMany({
+      where: { id, archivedAt: archived ? null : { not: null } },
+      data: { archivedAt: archived ? new Date() : null },
     });
   },
 
-  async unarchive(id: string) {
-    return prisma.product.update({
+  async findArchiveStatus(id: string) {
+    return prisma.product.findUnique({
       where: { id },
-      data: {
-        archivedAt: null,
-      },
+      select: { archivedAt: true },
     });
   },
 

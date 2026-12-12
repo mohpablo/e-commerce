@@ -1,3 +1,7 @@
+import { requireAdminPage } from "@/lib/admin";
+import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
+import type { AdminTableQuery } from "@/types/adminTable.type";
 import { DAY_IN_MS } from "@/constants/dashboard";
 import {
   getPercentageChange,
@@ -16,27 +20,30 @@ export async function createOrder(
   checkoutData: CheckoutInput,
   pricing: CheckoutPricing,
 ) {
-  return await orderRepository.create({
-    userId: user.id,
-    status: "PENDING",
-    subtotal: pricing.subtotalInCents / 100,
-    shippingCost: pricing.shippingInCents / 100,
-    total: pricing.totalInCents / 100,
-    shippingName: user.name || "Customer",
-    shippingEmail: user.email,
-    shippingPhone: checkoutData.phone,
-    shippingAddress: checkoutData.address,
-    shippingCity: checkoutData.city,
-    items: {
-      create: pricing.lines.map(({ item, unitPriceInCents, subtotalInCents }) => ({
-        productId: item.product.id,
-        productName: item.product.name,
-        unitPrice: unitPriceInCents / 100,
-        quantity: item.quantity,
-        subtotal: subtotalInCents / 100,
-      })),
+  return await orderRepository.createWithActiveProducts(
+    {
+      userId: user.id,
+      status: "PENDING",
+      subtotal: pricing.subtotalInCents / 100,
+      shippingCost: pricing.shippingInCents / 100,
+      total: pricing.totalInCents / 100,
+      shippingName: user.name || "Customer",
+      shippingEmail: user.email,
+      shippingPhone: checkoutData.phone,
+      shippingAddress: checkoutData.address,
+      shippingCity: checkoutData.city,
+      items: {
+        create: pricing.lines.map(({ item, unitPriceInCents, subtotalInCents }) => ({
+          productId: item.product.id,
+          productName: item.product.name,
+          unitPrice: unitPriceInCents / 100,
+          quantity: item.quantity,
+          subtotal: subtotalInCents / 100,
+        })),
+      },
     },
-  });
+    pricing.lines.map(({ item }) => item.product.id),
+  );
 }
 
 export function getUserOrders(userId: string) {
@@ -167,4 +174,16 @@ export async function getOrderDashboardStats(
 
     topProducts,
   };
+}
+
+export async function getAdminOrders(query: AdminTableQuery) {
+  await requireAdminPage();
+  const { items, total } = await orderRepository.findAdminPage({
+    ...query,
+    pageSize: ADMIN_TABLE_PAGE_SIZE,
+  });
+  return adminTableResult(
+    items.map((item) => ({ ...item, total: Number(item.total) })),
+    total,
+  );
 }

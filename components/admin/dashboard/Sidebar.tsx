@@ -116,7 +116,7 @@ export default function Sidebar({ user }: Props) {
       .join("") || "U";
 
   return (
-    <SidebarPrimitive collapsible="icon">
+    <SidebarPrimitive collapsible="icon" role="navigation" aria-label="Admin navigation">
       <SidebarHeader className="border-sidebar-border h-16 justify-center border-b px-2 py-0">
         <SidebarMenu>
           <SidebarMenuItem>

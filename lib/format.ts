@@ -26,3 +26,16 @@ export function formatChartDate(date: string) {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+export function formatCurrency(amount: number, currency: string) {
+  const code = currency.toUpperCase();
+  try {
+    return new Intl.NumberFormat("en-EG", {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "code",
+    }).format(amount);
+  } catch {
+    return `${numberFormatter.format(amount)} ${currency}`;
+  }
+}

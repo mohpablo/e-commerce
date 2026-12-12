@@ -1,5 +1,6 @@
 import type { ValidationErrors } from "@/types/ServiceResult";
 import { getCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
 
 export type AdminAuthResult =
   | {
@@ -36,4 +37,11 @@ export async function authorizeAdmin(): Promise<AdminAuthResult> {
     authorized: true,
     user,
   };
+}
+
+export async function requireAdminPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "ADMIN") redirect("/unauthorized");
+  return user;
 }

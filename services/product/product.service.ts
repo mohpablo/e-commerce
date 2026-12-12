@@ -33,6 +33,7 @@ import {
   removeProductImageSchema,
   reorderProductImagesSchema,
   createProductSchema,
+  productArchiveSchema,
 } from "./product.validation";
 
 export async function getNewestProducts(take = FEATURED_PRODUCTS_LIMIT) {
@@ -135,6 +136,36 @@ export async function getAdminProductById(id: string) {
   }
 
   return serializeAdminProduct(product);
+}
+
+export async function setProductArchived(
+  input: unknown,
+): Promise<ServiceResult<{ productId: string }>> {
+  const validation = productArchiveSchema.safeParse(input);
+  if (!validation.success) {
+    return { success: false, errors: getValidationErrors(validation.error) };
+  }
+
+  const { productId, archived } = validation.data;
+  const result = await productRepository.setArchived(productId, archived);
+  if (result.count === 0) {
+    const product = await productRepository.findArchiveStatus(productId);
+    if (!product) {
+      return { success: false, errors: { productId: ["Product not found."] } };
+    }
+    return {
+      success: false,
+      errors: {
+        _form: [
+          (product.archivedAt !== null) === archived
+            ? `This product is already ${archived ? "archived" : "active"}. Refresh the table to see its current status.`
+            : "The product status changed. Refresh the table and try again.",
+        ],
+      },
+    };
+  }
+
+  return { success: true, data: { productId } };
 }
 
 export async function updateProduct(

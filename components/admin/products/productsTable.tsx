@@ -3,10 +3,22 @@
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, LoaderCircle, Package, Pencil } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import {
+  Archive, ChevronLeft, ChevronRight, LoaderCircle, MoreHorizontal, Package, Pencil, RotateCcw,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { setProductArchivedAction } from "@/app/actions/product.action";
+import { getFirstError } from "@/helpers/errors";
+import type { InventoryQuery } from "./inventoryQuery";
 import {
   Table,
   TableBody,
@@ -22,6 +34,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { useProducts } from "@/contexts/productsContext";
 
 type ProductsTableProps = {
+  query: InventoryQuery;
   products: ProductAdminData[];
   page: number;
   total: number;
@@ -31,6 +44,7 @@ type ProductsTableProps = {
 };
 
 export function ProductsTable({
+  query,
   products,
   page,
   total,
@@ -38,10 +52,59 @@ export function ProductsTable({
   previousHref,
   nextHref,
 }: ProductsTableProps) {
-  const { isPending, navigate } = useProducts();
+  const { isPending, navigate, feedback, setFeedback } = useProducts();
+  const [selected, setSelected] = useState<{
+    id: string; name: string; archived: boolean;
+  } | null>(null);
+  const [dialogError, setDialogError] = useState<string>();
+  const [isSaving, startSaving] = useTransition();
+  const savingRef = useRef(false);
+  const hasFilters = Boolean(
+    query.q || query.categoryId || query.stock || query.sort !== "newest",
+  );
+
+  function changeStatus() {
+    if (!selected || savingRef.current) return;
+    const product = selected;
+    savingRef.current = true;
+    setDialogError(undefined);
+    setFeedback(null);
+    startSaving(async () => {
+      try {
+        const result = await setProductArchivedAction({
+          productId: product.id,
+          archived: !product.archived,
+        });
+        if (!result.success) {
+          setDialogError(
+            getFirstError(result.errors) ?? "Unable to update the product status.",
+          );
+          return;
+        }
+        setSelected(null);
+        setFeedback(
+          `${product.name} ${product.archived ? "restored" : "archived"} successfully.`,
+        );
+      } catch {
+        setDialogError(
+          "Unable to update the product status. Refresh the table before trying again.",
+        );
+      } finally {
+        savingRef.current = false;
+      }
+    });
+  }
 
   return (
     <div className="space-y-4">
+      {feedback && (
+        <div
+          role="status"
+          className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-success"
+        >
+          {feedback}
+        </div>
+      )}
       <p className="text-xs text-muted-foreground md:hidden">
         Scroll the table to see all columns.
       </p>
@@ -152,16 +215,35 @@ export function ProductsTable({
 
                     {/* Action */}
                     <TableCell className="text-right">
-                      <Link
-                        href={`/admin/products/${product.id}/edit`}
-                        className={buttonVariants({
-                          variant: "ghost",
-                          size: "icon",
-                        })}
-                        aria-label={`Edit ${product.name}`}
-                      >
-                        <Pencil className="size-4" />
-                      </Link>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon" aria-label={`Actions for ${product.name}`} disabled={isPending || isSaving} />}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            render={<Link href={`/admin/products/${product.id}/edit`} />}
+                          >
+                            <Pencil /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant={product.archivedAt ? "default" : "destructive"}
+                            onClick={() => {
+                              setDialogError(undefined);
+                              setFeedback(null);
+                              setSelected({
+                                id: product.id,
+                                name: product.name,
+                                archived: Boolean(product.archivedAt),
+                              });
+                            }}
+                          >
+                            {product.archivedAt ? <RotateCcw /> : <Archive />}
+                            {product.archivedAt ? "Restore" : "Archive"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -170,10 +252,23 @@ export function ProductsTable({
                   <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Package className="size-8 opacity-40" />
-                      <p className="font-medium text-foreground">No products found</p>
-                      <p className="whitespace-normal text-sm">
-                        Try another search or reset the filters.
+                      <p className="font-medium text-foreground">
+                        {hasFilters
+                          ? "No products match your filters"
+                          : query.status === "archived" ? "No archived products" : "No products found"}
                       </p>
+                      <p className="whitespace-normal text-sm">
+                        {hasFilters
+                          ? "Try another search or reset the filters."
+                          : query.status === "archived"
+                            ? "Archived products will appear here."
+                            : "Add a product to start building your inventory."}
+                      </p>
+                      {!hasFilters && query.status !== "archived" && (
+                        <Link href="/admin/products/new" className={buttonVariants({ variant: "outline", className: "mt-2" })}>
+                          Add product
+                        </Link>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -182,6 +277,37 @@ export function ProductsTable({
           </Table>
         </div>
       </div>
+
+      <AlertDialog
+        open={selected !== null}
+        onOpenChange={(open) => { if (!open && !isSaving) setSelected(null); }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>{selected?.archived ? "Restore product?" : "Archive product?"}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {selected?.archived
+              ? `Restore ${selected.name} to the active inventory and storefront?`
+              : `Archive ${selected?.name}? It will be hidden from the storefront and unavailable for new purchases. You can restore it later.`}
+          </AlertDialogDescription>
+          {dialogError && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {dialogError}
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <AlertDialogClose render={<Button variant="outline" disabled={isSaving} />}>Cancel</AlertDialogClose>
+            <Button
+              type="button"
+              variant={selected?.archived ? "default" : "destructive"}
+              disabled={isSaving}
+              onClick={changeStatus}
+            >
+              {isSaving && <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />}
+              {isSaving ? "Saving..." : selected?.archived ? "Restore product" : "Archive product"}
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Pagination */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

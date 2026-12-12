@@ -5,3 +5,7 @@ export const toTsQuery = (q: string) =>
     .filter(Boolean)
     .map((word) => `${word}:*`)
     .join(" & ");
+
+// Prisma's PostgreSQL contains filter uses LIKE, where these are special.
+export const escapeLikeSearch = (value: string) =>
+  value.replace(/[\\%_]/g, "\\$&");

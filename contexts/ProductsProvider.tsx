@@ -1,12 +1,13 @@
 "use client";
 
-import { type ReactNode, useCallback, useTransition } from "react";
+import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ProductsContext } from "./productsContext";
 
 export function ProductsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const navigate = useCallback((href: string, options?: { replace?: boolean; scroll?: boolean }) => {
     startTransition(() => {
@@ -16,7 +17,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <ProductsContext.Provider value={{ isPending, navigate }}>
+    <ProductsContext.Provider value={{ isPending, navigate, feedback, setFeedback }}>
       {children}
     </ProductsContext.Provider>
   );

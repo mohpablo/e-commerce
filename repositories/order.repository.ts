@@ -1,13 +1,85 @@
+import { escapeLikeSearch } from "@/helpers/search";
 import { prisma } from "@/lib/prisma";
 import { OrderStatus, PaymentStatus } from "@/lib/generated/prisma/enums";
 import { CreateOrderData } from "@/types/order.type";
+import { Prisma } from "@/lib/generated/prisma/client";
+import type { AdminTableRepositoryQuery } from "@/types/adminTable.type";
 
 export const orderRepository = {
-  create(data: CreateOrderData) {
-    return prisma.order.create({
-      data,
-      include: { items: true },
+  async createWithActiveProducts(
+    data: CreateOrderData,
+    productIds: readonly string[],
+  ) {
+    const ids = [...new Set(productIds)].sort();
+    if (ids.length === 0) return null;
+
+    return prisma.$transaction(async (tx) => {
+      // Lock in a consistent order so archiving cannot race order creation.
+      const active = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT "id" FROM "Product"
+        WHERE "id" IN (${Prisma.join(ids)}) AND "archivedAt" IS NULL
+        ORDER BY "id" FOR UPDATE
+      `);
+      if (active.length !== ids.length) return null;
+      return tx.order.create({ data, include: { items: true } });
     });
+  },
+
+  async findAdminPage({
+    page,
+    pageSize,
+    q,
+    status,
+    sort,
+    customerId,
+    orderId,
+  }: AdminTableRepositoryQuery) {
+    const selectedStatus = Object.values(OrderStatus).find(
+      (value) => value === status,
+    );
+    const search = escapeLikeSearch(q);
+    const where: Prisma.OrderWhereInput = {
+      ...(customerId ? { userId: customerId } : {}),
+      ...(orderId ? { id: orderId } : {}),
+      ...(selectedStatus ? { status: selectedStatus } : {}),
+      ...(q
+        ? {
+            OR: [
+              { id: { contains: search, mode: "insensitive" } },
+              { shippingName: { contains: search, mode: "insensitive" } },
+              { shippingEmail: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+    const sorts = {
+      newest: { createdAt: "desc" },
+      oldest: { createdAt: "asc" },
+      "total-desc": { total: "desc" },
+      "total-asc": { total: "asc" },
+    } satisfies Record<string, Prisma.OrderOrderByWithRelationInput>;
+    const order = Object.hasOwn(sorts, sort)
+      ? sorts[sort as keyof typeof sorts]
+      : sorts.newest;
+    const [items, total] = await prisma.$transaction([
+      prisma.order.findMany({
+        where,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        orderBy: [order, { id: "asc" }],
+        select: {
+          id: true,
+          shippingName: true,
+          shippingEmail: true,
+          status: true,
+          total: true,
+          createdAt: true,
+          _count: { select: { items: true } },
+        },
+      }),
+      prisma.order.count({ where }),
+    ]);
+    return { items, total };
   },
 
   findById(id: string) {

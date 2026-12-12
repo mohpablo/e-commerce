@@ -1,5 +1,10 @@
 "use server";
 
+import { requireAdminPage } from "@/lib/admin";
+import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
+import type { AdminTableQuery } from "@/types/adminTable.type";
+
 import { paymentRepository } from "@/repositories/payment.repository";
 import {
   CreateIntentionRequest,
@@ -138,4 +143,13 @@ export async function getPaymentDashboardStats(
     failedPayments,
     dailyRevenue: chartData,
   };
+}
+
+export async function getAdminPayments(query: AdminTableQuery) {
+  await requireAdminPage();
+  const { items, total } = await paymentRepository.findAdminPage({
+    ...query,
+    pageSize: ADMIN_TABLE_PAGE_SIZE,
+  });
+  return adminTableResult(items, total);
 }

@@ -40,7 +40,7 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table aria-label="Low stock products">
               <TableHeader>
                 <TableRow>
                   <TableHead>Product</TableHead>

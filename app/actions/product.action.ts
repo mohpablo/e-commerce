@@ -13,6 +13,7 @@ import {
   removeProductImage,
   reorderProductImages,
   createProduct,
+  setProductArchived,
 } from "@/services/product/product.service";
 
 import { ProductImageInput, ProductImagePosition } from "@/types/product.type";
@@ -294,5 +295,27 @@ export async function createProductAction(
         _form: ["Something went wrong while creating the product."],
       },
     };
+  }
+}
+
+export async function setProductArchivedAction(
+  input: unknown,
+): Promise<ProductActionState> {
+  try {
+    const authError = await getAdminError();
+    if (authError) return authError;
+
+    const result = await setProductArchived(input);
+    if (!result.success) return { success: false, errors: result.errors };
+    if (!result.data) return actionError("Unable to update the product status.");
+
+    refreshProduct(result.data.productId);
+    revalidatePath("/admin");
+    return { success: true, message: "Product status updated." };
+  } catch (error) {
+    console.error("Update product status failed:", error);
+    return actionError(
+      "Unable to update the product status. Refresh the table before trying again.",
+    );
   }
 }

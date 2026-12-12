@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGES } from "@/constants/product";
 
+export const productArchiveSchema = z.object({
+  productId: z.string().trim().min(1, "Product ID is required").max(128),
+  archived: z.boolean(),
+});
+
 export const updateProductSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
 

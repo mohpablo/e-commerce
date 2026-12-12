@@ -48,7 +48,9 @@ export async function checkout(
     return {
       success: false,
       errors: {
-        _form: ["Failed to create order. Please try again."],
+        pricing: [
+          "Your cart changed because a product is no longer available. Review your cart before continuing.",
+        ],
       },
     };
   }
