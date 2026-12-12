@@ -6,7 +6,7 @@ import {
 import { orderRepository } from "@/repositories/order.repository";
 import { User } from "better-auth";
 import { CheckoutInput } from "../checkout/checkout.validation";
-import { CartData } from "@/types/cart.type";
+import type { CheckoutPricing } from "@/helpers/checkoutPricing";
 import { PaymobTransactionObject } from "@/types/payment.type";
 import { OrderStatus } from "@/lib/generated/prisma/enums";
 import { OrderDashboardStats } from "@/types/order.type";
@@ -14,29 +14,26 @@ import { OrderDashboardStats } from "@/types/order.type";
 export async function createOrder(
   user: User,
   checkoutData: CheckoutInput,
-  cart: CartData,
-  tax: number,
-  shipping: number,
-  total: number,
+  pricing: CheckoutPricing,
 ) {
   return await orderRepository.create({
     userId: user.id,
     status: "PENDING",
-    subtotal: cart.subtotal,
-    shippingCost: shipping,
-    total: total,
+    subtotal: pricing.subtotalInCents / 100,
+    shippingCost: pricing.shippingInCents / 100,
+    total: pricing.totalInCents / 100,
     shippingName: user.name || "Customer",
     shippingEmail: user.email,
     shippingPhone: checkoutData.phone,
     shippingAddress: checkoutData.address,
     shippingCity: checkoutData.city,
     items: {
-      create: cart.items.map((item) => ({
+      create: pricing.lines.map(({ item, unitPriceInCents, subtotalInCents }) => ({
         productId: item.product.id,
         productName: item.product.name,
-        unitPrice: item.product.price,
+        unitPrice: unitPriceInCents / 100,
         quantity: item.quantity,
-        subtotal: item.product.price * item.quantity,
+        subtotal: subtotalInCents / 100,
       })),
     },
   });

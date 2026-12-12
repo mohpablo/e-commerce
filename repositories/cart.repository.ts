@@ -85,12 +85,14 @@ export const cartRepository = {
     });
   },
 
-  async clearCart(userId: string) {
+  async removeCheckedOutItems(
+    userId: string,
+    items: ReadonlyArray<{ id: string; quantity: number }>,
+  ) {
     return prisma.cartItem.deleteMany({
       where: {
-        cart: {
-          userId,
-        },
+        cart: { userId },
+        OR: items.map(({ id, quantity }) => ({ id, quantity })),
       },
     });
   },

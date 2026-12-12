@@ -4,6 +4,7 @@ import { CheckoutErrors } from "@/types/checkout.type";
 import { CheckoutInput } from "@/services/checkout/checkout.validation";
 import { checkout } from "@/services/checkout/checkout.service";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/session";
 
 export type CheckoutState = {
@@ -35,7 +36,7 @@ export async function checkoutAction(
 
   let result: Awaited<ReturnType<typeof checkout>>;
   try {
-    result = await checkout(data, user);
+    result = await checkout(data, user, formData.get("pricingFingerprint"));
   } catch (error) {
     console.error("Checkout failed:", error);
     return {
@@ -48,6 +49,7 @@ export async function checkoutAction(
   }
 
   if (!result.success) {
+    if (result.errors.pricing) revalidatePath("/checkout");
     return {
       errors: result.errors,
     };

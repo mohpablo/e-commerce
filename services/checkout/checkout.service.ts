@@ -1,7 +1,4 @@
-import {
-  CHECKOUT_SHIPPING_COST,
-  CHECKOUT_TAX_RATE,
-} from "@/constants/checkout";
+import { calculateCheckoutPricing, getCheckoutPricingFingerprint } from "@/helpers/checkoutPricing";
 import { getValidationErrors } from "@/helpers/validation";
 import { CheckoutInput, checkoutSchema } from "./checkout.validation";
 import { getCart } from "../cart/cart.service";
@@ -14,6 +11,7 @@ import { createOrder } from "../order/order.service";
 export async function checkout(
   input: CheckoutInput,
   user: User,
+  displayedPricingFingerprint: unknown,
 ): Promise<ServiceResult<{ client_secret: string }>> {
   const result = checkoutSchema.safeParse(input);
 
@@ -35,19 +33,16 @@ export async function checkout(
     };
   }
 
-  const tax = Number((cart.subtotal * CHECKOUT_TAX_RATE).toFixed(2));
-  const shipping = CHECKOUT_SHIPPING_COST;
-  const total = cart.subtotal + tax + shipping;
-  const totalInCents = Math.round(total * 100);
+  const pricing = calculateCheckoutPricing(cart.items);
 
-  const order = await createOrder(
-    user,
-    result.data,
-    cart,
-    tax,
-    shipping,
-    total,
-  );
+  if (displayedPricingFingerprint !== getCheckoutPricingFingerprint(pricing)) {
+    return {
+      success: false,
+      errors: { pricing: ["Your cart or prices changed. Review the updated total before continuing."] },
+    };
+  }
+
+  const order = await createOrder(user, result.data, pricing);
 
   if (!order) {
     return {
@@ -58,29 +53,30 @@ export async function checkout(
     };
   }
 
-  await cartRepository.clearCart(user.id);
-
   const paymobItems = [
-    ...cart.items.map((item) => ({
+    ...pricing.lines.map(({ item, unitPriceInCents }) => ({
       name: item.product.name,
-      amount: Math.round(item.product.price * 100),
+      amount: unitPriceInCents,
       description: item.product.description ?? undefined,
       quantity: item.quantity,
     })),
-    ...(tax > 0
+    ...(pricing.taxInCents > 0
       ? [
           {
             name: "Estimated Tax",
-            amount: Math.round(tax * 100),
+            amount: pricing.taxInCents,
             description: "Tax",
             quantity: 1,
           },
         ]
       : []),
+    ...(pricing.shippingInCents > 0
+      ? [{ name: "Shipping", amount: pricing.shippingInCents, quantity: 1 }]
+      : []),
   ];
 
   const res = await CreateIntention({
-    amount: totalInCents,
+    amount: pricing.totalInCents,
     currency: "EGP",
     special_reference: order.id,
     billing_data: {
@@ -94,18 +90,24 @@ export async function checkout(
     items: paymobItems,
     redirection_url: `${process.env.NEXT_PUBLIC_APP_URL}/checkout/result`,
     notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/paymob`,
+  }).catch((error: unknown) => {
+    console.error("Checkout payment session failed:", error);
+    return null;
   });
 
-  if (!res?.client_secret) {
+  if (typeof res?.client_secret !== "string" || !res.client_secret.trim()) {
     return {
       success: false,
       errors: {
         _form: [
-          "Failed to initialize payment gateway. Check your orders before trying again.",
+          "Could not start payment. Your cart is unchanged. Please try again.",
         ],
       },
     };
   }
+
+  // Keep items added or changed while the payment request was in flight.
+  await cartRepository.removeCheckedOutItems(user.id, cart.items);
 
   return {
     success: true,

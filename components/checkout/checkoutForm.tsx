@@ -1,119 +1,88 @@
 "use client";
 
-import { useActionState } from "react";
+import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { Building2, MapPin, Phone, Route } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { checkoutAction } from "@/app/actions/checkout.action";
 
-export default function CheckoutForm() {
+const deliveryFields = [
+  { name: "phone", label: "Phone number", placeholder: "+20 100 000 0000", autoComplete: "tel", type: "tel", icon: Phone, help: "The courier will call this number on delivery." },
+  { name: "city", label: "City", placeholder: "Cairo", autoComplete: "address-level2", type: "text", icon: Building2 },
+  { name: "address", label: "Street address", placeholder: "Street name, building, apartment", autoComplete: "address-line1", type: "text", icon: Route },
+] as const;
+
+type CheckoutFormProps = {
+  delivery: ReactNode;
+  summary: ReactNode;
+  pricingFingerprint: string;
+};
+
+export default function CheckoutForm({ delivery, summary, pricingFingerprint }: CheckoutFormProps) {
   const [state, formAction, isPending] = useActionState(checkoutAction, {});
+  const [fields, setFields] = useState({ phone: "", city: "", address: "" });
+  const errorNotice = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.errors) errorNotice.current?.focus();
+  }, [state]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
-      <div className="flex items-center gap-4 border-b border-border bg-muted/40 px-5 py-5 sm:px-7">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <MapPin size={20} />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold leading-tight">
-            Delivery details
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            We&apos;ll use these to deliver your order.
-          </p>
-        </div>
+    <form id="checkout-form" action={formAction} aria-busy={isPending} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <input type="hidden" name="pricingFingerprint" value={pricingFingerprint} />
+      <div className="space-y-5">
+        <section className="rounded-xl border bg-card">
+          <header className="flex items-center gap-3 border-b px-5 py-4 sm:px-6">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+              <MapPin size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold">Delivery details</h2>
+              <p className="text-sm text-muted-foreground">We’ll use these to deliver your order.</p>
+            </div>
+          </header>
+
+          <div className="space-y-5 p-5 sm:p-6">
+            {state.errors && (
+              <div ref={errorNotice} role="alert" tabIndex={-1} className="scroll-mt-36 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                {state.errors._form?.[0] ?? state.errors.pricing?.[0] ?? "Check the highlighted fields and try again."}
+              </div>
+            )}
+
+            {deliveryFields.map((field) => {
+              const { name, icon: Icon } = field;
+              const error = state.errors?.[name]?.[0];
+              const help = "help" in field ? field.help : undefined;
+              const description = [error && `${name}-error`, help && `${name}-help`].filter(Boolean).join(" ");
+
+              return (
+                <div key={name} className="space-y-1.5">
+                  <label htmlFor={name} className="text-sm font-medium">{field.label}</label>
+                  <div className="relative">
+                    <Icon size={17} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id={name}
+                      name={name}
+                      type={field.type}
+                      value={fields[name]}
+                      onChange={(event) => setFields((current) => ({ ...current, [name]: event.target.value }))}
+                      placeholder={field.placeholder}
+                      autoComplete={field.autoComplete}
+                      readOnly={isPending}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={description || undefined}
+                      className="h-11 pl-10 text-base sm:text-sm"
+                    />
+                  </div>
+                  {error && <p id={`${name}-error`} className="text-sm text-destructive">{error}</p>}
+                  {help && <p id={`${name}-help`} className="text-xs text-muted-foreground">{help}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        {delivery}
       </div>
-
-      <form
-        id="checkout-form"
-        action={formAction}
-        className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7"
-      >
-        {/* Global/Form-level error message */}
-        {state?.errors?._form && (
-          <div className="sm:col-span-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-            {state.errors._form[0]}
-          </div>
-        )}
-
-        {/* Phone */}
-        <div className="space-y-2 sm:col-span-2">
-          <label htmlFor="phone" className="text-sm font-medium">
-            Phone number
-          </label>
-          <div className="relative">
-            <Phone
-              size={18}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              placeholder="+20 100 000 0000"
-              autoComplete="tel"
-              disabled={isPending}
-              className="h-12 rounded-xl pl-11"
-            />
-          </div>
-          {state?.errors?.phone && (
-            <p className="text-xs text-destructive">{state.errors.phone[0]}</p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            The courier will call this number on delivery.
-          </p>
-        </div>
-
-        {/* City */}
-        <div className="space-y-2 sm:col-span-2">
-          <label htmlFor="city" className="text-sm font-medium">
-            City
-          </label>
-          <div className="relative">
-            <Building2
-              size={18}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id="city"
-              name="city"
-              placeholder="Cairo"
-              autoComplete="address-level2"
-              disabled={isPending}
-              className="h-12 rounded-xl pl-11"
-            />
-          </div>
-          {state?.errors?.city && (
-            <p className="text-xs text-destructive">{state.errors.city[0]}</p>
-          )}
-        </div>
-
-        {/* Street Address */}
-        <div className="space-y-2 sm:col-span-2">
-          <label htmlFor="address" className="text-sm font-medium">
-            Street address
-          </label>
-          <div className="relative">
-            <Route
-              size={18}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id="address"
-              name="address"
-              placeholder="Street name, building, apartment"
-              autoComplete="address-line1"
-              disabled={isPending}
-              className="h-12 rounded-xl pl-11"
-            />
-          </div>
-          {state?.errors?.address && (
-            <p className="text-xs text-destructive">
-              {state.errors.address[0]}
-            </p>
-          )}
-        </div>
-      </form>
-    </section>
+      {summary}
+    </form>
   );
 }
