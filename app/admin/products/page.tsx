@@ -1,94 +1,59 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { inventoryHref, parseInventoryQuery } from "@/components/admin/products/inventoryQuery";
 import { ProductsFilters } from "@/components/admin/products/productsFilters";
 import { ProductsTable } from "@/components/admin/products/productsTable";
 import { ProductsProvider } from "@/contexts/ProductsProvider";
 import { getCategories } from "@/services/category/category.service";
 import { getAdminProducts } from "@/services/product/product.service";
-import {
-  AdminProductSort,
-  AdminProductStatus,
-  AdminProductStock,
-} from "@/types/product.type";
 
-type Props = {
-  searchParams: Promise<{
-    page?: string;
-    q?: string;
-    categoryId?: string;
-    stock?: string;
-    status?: string;
-    sort?: string;
-  }>;
-};
-
-export default async function AdminProductsPage({ searchParams }: Props) {
+export default async function AdminProductsPage({ searchParams }: PageProps<"/admin/products">) {
   const params = await searchParams;
+  const query = parseInventoryQuery(params);
 
-  const page = Math.max(1, Number(params.page) || 1);
-
-  const statuses: AdminProductStatus[] = ["active", "archived", "all"];
-
-  const stocks: AdminProductStock[] = ["in-stock", "low", "out"];
-
-  const sorts: AdminProductSort[] = [
-    "newest",
-    "oldest",
-    "price-asc",
-    "price-desc",
-    "stock-asc",
-    "stock-desc",
-  ];
-
-  const status = statuses.includes(params.status as AdminProductStatus)
-    ? (params.status as AdminProductStatus)
-    : "active";
-
-  const stock = stocks.includes(params.stock as AdminProductStock)
-    ? (params.stock as AdminProductStock)
-    : undefined;
-
-  const sort = sorts.includes(params.sort as AdminProductSort)
-    ? (params.sort as AdminProductSort)
-    : "newest";
+  if (params.page !== undefined && params.page !== String(query.page)) {
+    redirect(inventoryHref(query));
+  }
 
   const [productsData, categories] = await Promise.all([
     getAdminProducts({
-      page,
-      q: params.q,
-      categoryId: params.categoryId,
-      stock,
-      status,
-      sort,
+      ...query,
+      categoryId: query.categoryId || undefined,
+      stock: query.stock || undefined,
     }),
     getCategories(),
   ]);
 
+  const { items, page, total, totalPages } = productsData;
+  if (page > totalPages) {
+    redirect(inventoryHref({ ...query, page: totalPages }));
+  }
+
   return (
     <ProductsProvider>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
-
-          <p className="text-sm text-muted-foreground">
-            Manage your store products and inventory.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Inventory</p>
+            <h1 className="text-3xl font-semibold tracking-tight">Products</h1>
+            <p className="text-sm text-muted-foreground">Manage your store products and inventory.</p>
+          </div>
+          <Link href="/admin/products/new" className={buttonVariants()}>
+            <Plus /> Add product
+          </Link>
         </div>
 
-        <ProductsFilters
-          categories={categories}
-          searchParams={{
-            q: params.q ?? "",
-            categoryId: params.categoryId ?? "",
-            stock: stock ?? "",
-            status,
-            sort,
-          }}
-        />
+        <ProductsFilters categories={categories} query={query} />
 
         <ProductsTable
-          products={productsData.items}
-          page={productsData.page}
-          total={productsData.total}
-          totalPages={productsData.totalPages}
+          products={items}
+          page={page}
+          total={total}
+          totalPages={totalPages}
+          previousHref={page > 1 ? inventoryHref({ ...query, page: page - 1 }) : undefined}
+          nextHref={page < totalPages ? inventoryHref({ ...query, page: page + 1 }) : undefined}
         />
       </div>
     </ProductsProvider>

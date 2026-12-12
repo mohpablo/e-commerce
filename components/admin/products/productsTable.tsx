@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -32,6 +31,8 @@ type ProductsTableProps = {
   page: number;
   total: number;
   totalPages: number;
+  previousHref?: string;
+  nextHref?: string;
 };
 
 export function ProductsTable({
@@ -39,34 +40,16 @@ export function ProductsTable({
   page,
   total,
   totalPages,
+  previousHref,
+  nextHref,
 }: ProductsTableProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const { isPending, startNavigation } = useProducts();
-
-  function navigateToPage(nextPage: number) {
-    const params = new URLSearchParams(searchParams.toString());
-
-    if (nextPage <= 1) {
-      params.delete("page");
-    } else {
-      params.set("page", String(nextPage));
-    }
-
-    const query = params.toString();
-    const url = query ? `${pathname}?${query}` : pathname;
-
-    startNavigation(() => {
-      router.replace(url, { scroll: false });
-    });
-  }
+  const { isPending, navigate } = useProducts();
 
   return (
     <div className="space-y-4">
+      <p className="text-xs text-muted-foreground md:hidden">Scroll the table to see all columns.</p>
       <div
-        className="relative overflow-hidden rounded-lg border"
+        className="relative min-w-0 overflow-hidden rounded-xl border bg-card"
         aria-busy={isPending}
       >
         {isPending && (
@@ -74,7 +57,8 @@ export function ProductsTable({
             className="absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-[1px]"
             aria-live="polite"
           >
-            <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
+            <span className="sr-only">Updating inventory results</span>
+            <LoaderCircle className="size-6 motion-safe:animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         )}
 
@@ -83,10 +67,10 @@ export function ProductsTable({
             isPending ? "opacity-50" : "opacity-100"
           }`}
         >
-          <Table>
-            <TableHeader>
+          <Table aria-label="Product inventory">
+            <TableHeader className="bg-muted/65">
               <TableRow>
-                <TableHead className="min-w-65">Product</TableHead>
+                <TableHead className="min-w-52 px-4">Product</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Price</TableHead>
                 <TableHead>Stock</TableHead>
@@ -101,7 +85,7 @@ export function ProductsTable({
                 products.map((product) => (
                   <TableRow key={product.id}>
                     {/* Product */}
-                    <TableCell>
+                    <TableCell className="px-4">
                       <div className="flex items-center gap-3">
                         <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
                           {product.images?.[0]?.url ? (
@@ -118,7 +102,7 @@ export function ProductsTable({
                         </div>
 
                         <div className="min-w-0">
-                          <p className="truncate font-medium">{product.name}</p>
+                          <Link href={`/admin/products/${product.id}/edit`} className="font-semibold underline-offset-4 hover:underline">{product.name}</Link>
                           <p className="truncate text-sm text-muted-foreground">
                             {product.slug}
                           </p>
@@ -134,7 +118,7 @@ export function ProductsTable({
                     </TableCell>
 
                     {/* Price */}
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium tabular-nums">
                       {formatPrice(Number(product.price))}
                     </TableCell>
 
@@ -145,14 +129,14 @@ export function ProductsTable({
                       ) : product.stock <= LOW_STOCK_THRESHOLD ? (
                         <Badge
                           variant="outline"
-                          className="border-amber-500/50 text-amber-600"
+                          className="border-amber-500/50 text-amber-800 dark:text-amber-300"
                         >
                           Low stock ({product.stock})
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="border-green-500/50 text-green-600"
+                          className="border-green-500/50 text-success"
                         >
                           {product.stock} in stock
                         </Badge>
@@ -166,7 +150,7 @@ export function ProductsTable({
                       ) : (
                         <Badge
                           variant="outline"
-                          className="border-green-500/50 text-green-600"
+                          className="border-green-500/50 text-success"
                         >
                           Active
                         </Badge>
@@ -201,7 +185,8 @@ export function ProductsTable({
                   >
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Package className="size-8 opacity-40" />
-                      <p>No products found.</p>
+                      <p className="font-medium text-foreground">No products found</p>
+                      <p className="whitespace-normal text-sm">Try another search or reset the filters.</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -214,7 +199,7 @@ export function ProductsTable({
       {/* Pagination */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {products.length} of {total} products
+          {total} {total === 1 ? "product" : "products"} · {products.length} on this page
         </p>
 
         <div className="flex items-center gap-2">
@@ -224,8 +209,8 @@ export function ProductsTable({
 
           <button
             type="button"
-            disabled={page <= 1 || isPending}
-            onClick={() => navigateToPage(page - 1)}
+            disabled={!previousHref || isPending}
+            onClick={() => previousHref && navigate(previousHref)}
             className={buttonVariants({
               variant: "outline",
               size: "icon",
@@ -237,8 +222,8 @@ export function ProductsTable({
 
           <button
             type="button"
-            disabled={page >= totalPages || totalPages === 0 || isPending}
-            onClick={() => navigateToPage(page + 1)}
+            disabled={!nextHref || isPending}
+            onClick={() => nextHref && navigate(nextHref)}
             className={buttonVariants({
               variant: "outline",
               size: "icon",

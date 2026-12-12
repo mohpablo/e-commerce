@@ -1,220 +1,108 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
-import { LoaderCircle, Plus, RotateCcw, Search } from "lucide-react";
-
+import { useState } from "react";
+import { RotateCcw, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
 import { useProducts } from "@/contexts/productsContext";
-
-type CategoryOption = {
-  id: string;
-  name: string;
-};
-
-type FiltersState = {
-  q: string;
-  categoryId: string;
-  stock: string;
-  status: string;
-  sort: string;
-};
+import {
+  defaultInventoryQuery,
+  inventoryHref,
+  inventorySortOptions,
+  inventoryStatusOptions,
+  inventoryStockOptions,
+  parseInventoryQuery,
+  type InventoryQuery,
+} from "./inventoryQuery";
 
 type ProductsFiltersProps = {
-  categories: CategoryOption[];
-  searchParams: FiltersState;
+  categories: { id: string; name: string }[];
+  query: InventoryQuery;
 };
 
-type FilterKey = Exclude<keyof FiltersState, "q">;
+export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
+  const { isPending, navigate } = useProducts();
+  const [draft, setDraft] = useState(query.q);
+  const [previousSearch, setPreviousSearch] = useState(query.q);
 
-export function ProductsFilters({
-  categories,
-  searchParams,
-}: ProductsFiltersProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { isPending, startNavigation } = useProducts();
-
-  const [q, setQ] = useState(searchParams.q);
-  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (searchTimeout.current) {
-        clearTimeout(searchTimeout.current);
-      }
-    };
-  }, []);
-
-  function clearPendingSearch() {
-    if (searchTimeout.current) {
-      clearTimeout(searchTimeout.current);
-      searchTimeout.current = null;
-    }
+  // When history or a submitted search changes the URL, restore the applied term.
+  if (previousSearch !== query.q) {
+    setPreviousSearch(query.q);
+    setDraft(query.q);
   }
 
-  function updateUrl(updatedFilters: FiltersState) {
-    const params = new URLSearchParams();
-
-    Object.entries(updatedFilters).forEach(([key, value]) => {
-      if (value.trim()) {
-        params.set(key, value);
-      }
-    });
-
-    params.delete("page");
-
-    const queryString = params.toString();
-
-    startNavigation(() => {
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-        scroll: false,
-      });
-    });
-  }
-
-  function handleSearchChange(value: string) {
-    setQ(value);
-    clearPendingSearch();
-
-    searchTimeout.current = setTimeout(() => {
-      searchTimeout.current = null;
-      updateUrl({ ...searchParams, q: value });
-    }, 350);
-  }
-
-  function handleFilterChange(key: FilterKey, value: string) {
-    clearPendingSearch();
-    updateUrl({ ...searchParams, q, [key]: value });
-  }
-
-  function handleReset() {
-    clearPendingSearch();
-    setQ("");
-    startNavigation(() => {
-      router.replace(pathname, { scroll: false });
-    });
-  }
+  const defaultHref = inventoryHref(defaultInventoryQuery);
+  const appliedFiltersHref = inventoryHref({ ...query, page: 1 });
+  const hasFilters = draft !== query.q || appliedFiltersHref !== defaultHref;
+  const fields = [
+    { key: "categoryId", label: "Category", options: [{ value: "", label: "All categories" }, ...categories.map(({ id, name }) => ({ value: id, label: name }))] },
+    { key: "stock", label: "Stock", options: [{ value: "", label: "All stock" }, ...inventoryStockOptions] },
+    { key: "status", label: "Status", options: inventoryStatusOptions },
+    { key: "sort", label: "Sort by", options: inventorySortOptions },
+  ] as const;
 
   return (
     <div className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <form
+          role="search"
+          aria-label="Inventory"
+          className="flex min-w-0 flex-1 items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const q = draft.trim();
+            setDraft(q);
+            if (!isPending && q !== query.q) navigate(inventoryHref({ ...query, q, page: 1 }));
+          }}
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Search inventory"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Search products..."
+              readOnly={isPending}
+              className="pl-9"
+            />
+          </div>
+          <Button type="submit" disabled={isPending || draft.trim() === query.q}>Search</Button>
+        </form>
 
-          <Input
-            value={q}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            placeholder="Search products..."
-            className="pl-9 pr-10"
-          />
-
-          {isPending && (
-            <LoaderCircle className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-          )}
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={handleReset}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <RotateCcw />
-            Reset
-          </button>
-
-          <Link href="/admin/products/new" className={buttonVariants()}>
-            <Plus />
-            Add product
-          </Link>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!hasFilters || isPending}
+          onClick={() => {
+            setDraft("");
+            if (appliedFiltersHref !== defaultHref) navigate(defaultHref);
+          }}
+        >
+          <RotateCcw />
+          Reset filters
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-2">
-          <label htmlFor="categoryId" className="text-sm font-medium">
-            Category
-          </label>
-
-          <select
-            id="categoryId"
-            value={searchParams.categoryId}
-            onChange={(event) =>
-              handleFilterChange("categoryId", event.target.value)
-            }
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">All categories</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="stock" className="text-sm font-medium">
-            Stock
-          </label>
-
-          <select
-            id="stock"
-            value={searchParams.stock}
-            onChange={(event) =>
-              handleFilterChange("stock", event.target.value)
-            }
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">All stock</option>
-            <option value="in-stock">In stock</option>
-            <option value="low">Low stock</option>
-            <option value="out">Out of stock</option>
-          </select>
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="status" className="text-sm font-medium">
-            Status
-          </label>
-
-          <select
-            id="status"
-            value={searchParams.status}
-            onChange={(event) =>
-              handleFilterChange("status", event.target.value)
-            }
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-            <option value="all">All products</option>
-          </select>
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="sort" className="text-sm font-medium">
-            Sort by
-          </label>
-
-          <select
-            id="sort"
-            value={searchParams.sort}
-            onChange={(event) => handleFilterChange("sort", event.target.value)}
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="price-asc">Price: Low to high</option>
-            <option value="price-desc">Price: High to low</option>
-            <option value="stock-asc">Stock: Low to high</option>
-            <option value="stock-desc">Stock: High to low</option>
-          </select>
-        </div>
-      </div>
+      <fieldset aria-label="Inventory filters" disabled={isPending} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {fields.map(({ key, label, options }) => (
+          <div key={key} className="min-w-0 space-y-2">
+            <label htmlFor={key} className="text-sm font-medium">{label}</label>
+            <select
+              id={key}
+              value={query[key]}
+              onChange={(event) => {
+                const next = parseInventoryQuery({ ...query, [key]: event.target.value, page: undefined });
+                const href = inventoryHref(next);
+                if (href !== appliedFiltersHref) navigate(href);
+              }}
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+        ))}
+      </fieldset>
     </div>
   );
 }

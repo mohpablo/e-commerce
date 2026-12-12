@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 
 type ProductsContextType = {
   isPending: boolean;
-  startNavigation: (callback: () => void) => void;
+  navigate: (href: string) => void;
 };
 
 export const ProductsContext = createContext<ProductsContextType | null>(null);
