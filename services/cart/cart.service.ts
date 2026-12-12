@@ -1,6 +1,4 @@
-import { prisma } from "@/lib/prisma";
 import { cartRepository } from "@/repositories/cart.repository";
-import { productRepository } from "@/repositories/product.repository";
 import { ServiceResult } from "@/types/ServiceResult";
 import {
   addToCartSchema,
@@ -8,6 +6,7 @@ import {
   removeCartItemSchema,
 } from "./cart.validation";
 import { getObjectUrl } from "@/lib/storage";
+import { getValidationErrors } from "@/helpers/validation";
 
 type CartMutationData = {
   quantity: number;
@@ -23,44 +22,29 @@ export async function addToCart(
   if (!parsed.success) {
     return {
       success: false,
-      errors: parsed.error.flatten().fieldErrors,
+      errors: getValidationErrors(parsed.error),
     };
   }
 
   const { productId, quantity } = parsed.data;
 
-  const product = await productRepository.findStockById(productId);
+  return cartRepository.withTransaction(async (tx): Promise<ServiceResult<CartMutationData>> => {
+    await cartRepository.lockUser(userId, tx);
+    const product = await cartRepository.findActiveProductForUpdate(productId, tx);
+    if (!product) {
+      return { success: false, errors: { productId: ["Product not found."] } };
+    }
+    if (product.stock <= 0) {
+      return { success: false, errors: { quantity: ["This product is sold out."] } };
+    }
 
-  if (!product) {
-    return {
-      success: false,
-      errors: { productId: ["Product not found."] },
-    };
-  }
-
-  if (product.stock <= 0) {
-    return {
-      success: false,
-      errors: { quantity: ["This product is sold out."] },
-    };
-  }
-
-  return prisma.$transaction(async () => {
-    const cart = await cartRepository.findOrCreateByUserId(userId);
-    const existing = await cartRepository.findItem(cart.id, productId);
-
+    const cart = await cartRepository.findOrCreateByUserId(userId, tx);
+    await cartRepository.lockCart(cart.id, tx);
+    const existing = await cartRepository.findItem(cart.id, productId, tx);
     const desired = (existing?.quantity ?? 0) + quantity;
     const finalQuantity = Math.min(desired, product.stock);
-
-    await cartRepository.setItemQuantity(cart.id, productId, finalQuantity);
-
-    return {
-      success: true as const,
-      data: {
-        quantity: finalQuantity,
-        capped: finalQuantity < desired,
-      },
-    };
+    await cartRepository.setItemQuantity(cart.id, productId, finalQuantity, tx);
+    return { success: true, data: { quantity: finalQuantity, capped: finalQuantity < desired } };
   });
 }
 
@@ -73,7 +57,7 @@ export async function updateCartItemQuantity(
   if (!parsed.success) {
     return {
       success: false,
-      errors: parsed.error.flatten().fieldErrors,
+      errors: getValidationErrors(parsed.error),
     };
   }
 
@@ -97,7 +81,8 @@ export async function updateCartItemQuantity(
 
   const finalQuantity = Math.min(quantity, item.product.stock);
 
-  await cartRepository.updateItemQuantity(userId, cartItemId, finalQuantity);
+  const updated = await cartRepository.updateItemQuantity(userId, cartItemId, finalQuantity);
+  if (!updated.count) return { success: false, errors: { cartItemId: ["Cart item not found."] } };
 
   return {
     success: true,
@@ -117,7 +102,7 @@ export async function removeCartItem(
   if (!parsed.success) {
     return {
       success: false,
-      errors: parsed.error.flatten().fieldErrors,
+      errors: getValidationErrors(parsed.error),
     };
   }
 

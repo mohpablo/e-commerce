@@ -1,19 +1,17 @@
-"use server";
+import "server-only";
 
 import { requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
-import { adminTableResult } from "@/helpers/adminTable";
-import type { AdminTableQuery } from "@/types/adminTable.type";
+import type { AdminPaymentsQuery } from "@/types/payment.type";
 
 import { paymentRepository } from "@/repositories/payment.repository";
 import {
   CreateIntentionRequest,
   CreateIntentionResponse,
-  hmacKeys,
   PaymentDashboardStats,
   PaymobTransactionObject,
 } from "@/types/payment.type";
-import crypto from "crypto";
+import { matchesPaymobHmac } from "@/helpers/paymob";
 
 const BASE_URL = process.env.PAYMOB_BASE_URL;
 const KEY = process.env.PAYMOB_SECRET_KEY;
@@ -48,43 +46,14 @@ export async function verifyPaymobHmac(
   transaction: PaymobTransactionObject,
   receivedHmac: string,
 ): Promise<boolean> {
-  let concatenatedString = "";
-
-  for (const key of hmacKeys) {
-    const value = key.split(".").reduce<unknown>((obj, part) => {
-      if (obj === null || obj === undefined || typeof obj !== "object") {
-        return undefined;
-      }
-
-      return (obj as Record<string, unknown>)[part];
-    }, transaction);
-
-    concatenatedString +=
-      value !== undefined && value !== null ? String(value) : "";
-  }
-
-  const calculatedHmac = crypto
-    .createHmac("sha512", HMAC_SECRET)
-    .update(concatenatedString)
-    .digest("hex");
-
-  const calculatedBuffer = Buffer.from(calculatedHmac, "hex");
-  const receivedBuffer = Buffer.from(receivedHmac, "hex");
-
-  if (
-    receivedHmac.length !== 128 ||
-    calculatedBuffer.length !== receivedBuffer.length
-  ) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(calculatedBuffer, receivedBuffer);
+  return matchesPaymobHmac(transaction, receivedHmac, HMAC_SECRET);
 }
 
 export async function getPaymentDashboardStats(
   startDate: Date,
   endDate: Date,
 ): Promise<PaymentDashboardStats> {
+  await requireAdminPage();
   if (startDate >= endDate) {
     throw new Error("Invalid date range");
   }
@@ -145,11 +114,17 @@ export async function getPaymentDashboardStats(
   };
 }
 
-export async function getAdminPayments(query: AdminTableQuery) {
+export async function getAdminPayments(query: AdminPaymentsQuery) {
   await requireAdminPage();
   const { items, total } = await paymentRepository.findAdminPage({
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  return adminTableResult(items, total);
+  return { items, total, totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)) };
+}
+
+
+export async function getAdminPaymentById(id: string) {
+  await requireAdminPage();
+  return paymentRepository.findAdminById(id);
 }

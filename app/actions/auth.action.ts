@@ -6,7 +6,6 @@ import {
   signInWithGoogle,
   signUp,
 } from "@/services/auth/auth.service";
-import { LoginInput, SignupInput } from "@/services/auth/auth.validation";
 import { LoginErrors, SignupErrors } from "@/types/auth.type";
 import { redirect } from "next/navigation";
 
@@ -18,9 +17,7 @@ export async function signupAction(
   formData: FormData,
 ): Promise<SignupState> {
   const raw = Object.fromEntries(formData);
-  const data = raw as unknown as SignupInput;
-
-  const result = await signUp(data);
+  const result = await signUp(raw);
 
   if (!result.success) {
     return { errors: result.errors };
@@ -38,9 +35,7 @@ export async function loginAction(
   formData: FormData,
 ): Promise<LoginState> {
   const raw = Object.fromEntries(formData);
-  const data = raw as unknown as LoginInput;
-
-  const result = await login(data);
+  const result = await login(raw);
 
   if (!result.success) {
     return { errors: result.errors };

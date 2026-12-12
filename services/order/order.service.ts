@@ -1,7 +1,9 @@
-import { requireAdminPage } from "@/lib/admin";
+import { getValidationErrors } from "@/helpers/validation";
+import { advanceOrderSchema } from "./order.validation";
+import type { ServiceResult } from "@/types/ServiceResult";
+import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
-import { adminTableResult } from "@/helpers/adminTable";
-import type { AdminTableQuery } from "@/types/adminTable.type";
+import type { AdminOrdersQuery } from "@/types/order.type";
 import { DAY_IN_MS } from "@/constants/dashboard";
 import {
   getPercentageChange,
@@ -46,6 +48,10 @@ export async function createOrder(
   );
 }
 
+export function getUserOrderResult(userId: string, orderId: string) {
+  return orderRepository.findResultForUser(userId, orderId);
+}
+
 export function getUserOrders(userId: string) {
   return orderRepository.findByUserId(userId);
 }
@@ -86,9 +92,16 @@ export async function handlePaymobWebhook(
   if (order.status !== "PENDING") {
     return { body: { status: "Already processed" }, status: 200 };
   }
+  if (transaction.pending) {
+    return { body: { status: "Payment pending" }, status: 202 };
+  }
+  if (!Number.isSafeInteger(amountCents) || amountCents !== order.total.mul(100).toNumber() || transaction.currency !== "EGP") {
+    return { body: { status: "Payment amount or currency does not match order" }, status: 400 };
+  }
 
+  let updated: boolean;
   if (isSuccess) {
-    await orderRepository.updateStatusAndCreatePayment(order.id, "PROCESSING", {
+    updated = await orderRepository.updateStatusAndCreatePayment(order.id, "PROCESSING", {
       paymobTransactionId,
       paymobOrderId,
       amountCents,
@@ -102,7 +115,7 @@ export async function handlePaymobWebhook(
       maskedPan: transaction.source_data?.pan,
     });
   } else {
-    await orderRepository.updateStatusAndCreatePayment(order.id, "CANCELLED", {
+    updated = await orderRepository.updateStatusAndCreatePayment(order.id, "CANCELLED", {
       paymobTransactionId,
       paymobOrderId,
       amountCents,
@@ -111,13 +124,14 @@ export async function handlePaymobWebhook(
     });
   }
 
-  return { body: { status: "success" }, status: 200 };
+  return { body: { status: updated ? "success" : "Already processed" }, status: 200 };
 }
 
 export async function getOrderDashboardStats(
   startDate: Date,
   endDate: Date,
 ): Promise<OrderDashboardStats> {
+  await requireAdminPage();
   const previousStart = getPreviousPeriodStart(startDate, endDate);
 
   const cutoffDate = new Date(Date.now() - DAY_IN_MS);
@@ -176,14 +190,41 @@ export async function getOrderDashboardStats(
   };
 }
 
-export async function getAdminOrders(query: AdminTableQuery) {
+export async function getAdminOrders(query: AdminOrdersQuery) {
   await requireAdminPage();
   const { items, total } = await orderRepository.findAdminPage({
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  return adminTableResult(
-    items.map((item) => ({ ...item, total: Number(item.total) })),
+  return {
+    items: items.map((item) => ({ ...item, total: Number(item.total) })),
     total,
-  );
+    totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)),
+  };
+}
+
+
+export async function getAdminOrderById(id: string) {
+  await requireAdminPage();
+  return orderRepository.findAdminById(id);
+}
+
+export async function getAdminCustomerOrders(userId: string, requested: number) {
+  await requireAdminPage();
+  const total = await orderRepository.countByCustomer(userId);
+  const pages = Math.max(1, Math.ceil(total / 20));
+  const page = Math.min(requested, pages);
+  const orders = await orderRepository.findCustomerPage(userId, page, 20);
+  return { total, pages, page, orders };
+}
+
+export async function advanceAdminOrder(id: unknown, from: unknown): Promise<ServiceResult<{ status: string }>> {
+  const auth = await authorizeAdmin();
+  if (!auth.authorized) return { success: false, errors: auth.errors };
+  const parsed = advanceOrderSchema.safeParse({ id, status: from });
+  if (!parsed.success) return { success: false, errors: getValidationErrors(parsed.error) };
+  const to = parsed.data.status === "PROCESSING" ? "SHIPPED" : "DELIVERED";
+  const result = await orderRepository.advanceStatus(parsed.data.id, parsed.data.status, to);
+  if (!result.count) return { success: false, errors: { _form: ["The order changed. Refresh the page and try again."] } };
+  return { success: true, data: { status: to } };
 }

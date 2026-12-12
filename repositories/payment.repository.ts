@@ -1,10 +1,18 @@
 import { escapeLikeSearch } from "@/helpers/search";
 import { PaymentStatus } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/lib/generated/prisma/client";
-import type { AdminTableRepositoryQuery } from "@/types/adminTable.type";
+import { Prisma } from "@/lib/generated/prisma/client";
+import type { AdminPaymentsRepositoryQuery } from "@/types/payment.type";
 
 export const paymentRepository = {
+  findAdminById(id: string) {
+    return prisma.payment.findUnique({
+      where: { id },
+      select: { id: true, orderId: true, paymobTransactionId: true, paymobOrderId: true, amountCents: true, currency: true, status: true, paymentMethod: true, cardSubType: true, maskedPan: true, createdAt: true, updatedAt: true,
+        order: { select: { shippingName: true, shippingEmail: true, total: true, status: true, userId: true } } },
+    });
+  },
+
   async findAdminPage({
     page,
     pageSize,
@@ -12,7 +20,7 @@ export const paymentRepository = {
     status,
     sort,
     orderId,
-  }: AdminTableRepositoryQuery) {
+  }: AdminPaymentsRepositoryQuery) {
     const selectedStatus = Object.values(PaymentStatus).find(
       (value) => value === status,
     );
@@ -78,6 +86,17 @@ export const paymentRepository = {
       prisma.payment.count({ where }),
     ]);
     return { items, total };
+  },
+
+  async getSuccessfulSpendByCustomers(userIds: readonly string[]) {
+    if (!userIds.length) return [];
+    return prisma.$queryRaw<Array<{ userId: string; currency: string; amountCents: bigint }>>(Prisma.sql`
+      SELECT o."userId", p."currency", SUM(p."amountCents") AS "amountCents"
+      FROM "Payment" p JOIN "Order" o ON o."id" = p."orderId"
+      WHERE o."userId" IN (${Prisma.join([...userIds])}) AND p."status" = 'SUCCESS'
+      GROUP BY o."userId", p."currency"
+      ORDER BY o."userId", p."currency"
+    `);
   },
 
   async getRevenue(startDate: Date, endDate: Date) {

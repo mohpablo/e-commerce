@@ -77,16 +77,16 @@ export function parseInventoryQuery(params: UrlQuery): InventoryQuery {
   };
 }
 
-export function inventoryHref(query: InventoryQuery): string {
+export function inventoryHref(query: InventoryQuery, basePath = "/admin/products"): string {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
-  if (query.categoryId) params.set("categoryId", query.categoryId);
+  if (query.categoryId && basePath === "/admin/products") params.set("categoryId", query.categoryId);
   if (query.stock) params.set("stock", query.stock);
-  if (query.status !== defaultInventoryQuery.status)
+  if (query.status !== defaultInventoryQuery.status || basePath !== "/admin/products")
     params.set("status", query.status);
   if (query.sort !== defaultInventoryQuery.sort) params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
 
   const search = params.toString();
-  return search ? `/admin/products?${search}` : "/admin/products";
+  return search ? `${basePath}?${search}` : basePath;
 }

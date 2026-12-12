@@ -34,3 +34,14 @@ export type OrderDashboardStats = {
   recentOrders: RecentOrder[];
   topProducts: TopProduct[];
 };
+
+export type AdminOrdersQuery = {
+  page: number;
+  q: string;
+  status: string;
+  sort: string;
+  customerId: string;
+  orderId: string;
+};
+
+export type AdminOrdersRepositoryQuery = AdminOrdersQuery & { pageSize: number };

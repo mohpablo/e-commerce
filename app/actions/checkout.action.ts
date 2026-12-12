@@ -1,7 +1,6 @@
 "use server";
 
 import { CheckoutErrors } from "@/types/checkout.type";
-import { CheckoutInput } from "@/services/checkout/checkout.validation";
 import { checkout } from "@/services/checkout/checkout.service";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -16,7 +15,6 @@ export async function checkoutAction(
   formData: FormData,
 ): Promise<CheckoutState> {
   const raw = Object.fromEntries(formData);
-  const data = raw as unknown as CheckoutInput;
   let user: Awaited<ReturnType<typeof getCurrentUser>>;
   try {
     user = await getCurrentUser();
@@ -36,7 +34,7 @@ export async function checkoutAction(
 
   let result: Awaited<ReturnType<typeof checkout>>;
   try {
-    result = await checkout(data, user, formData.get("pricingFingerprint"));
+    result = await checkout(raw, user, formData.get("pricingFingerprint"));
   } catch (error) {
     console.error("Checkout failed:", error);
     return {

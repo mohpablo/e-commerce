@@ -1,15 +1,13 @@
 import { auth, type AuthUser } from "@/lib/auth";
 import {
-  LoginInput,
   loginSchema,
-  SignupInput,
   signupSchema,
 } from "./auth.validation";
 import { ServiceResult } from "@/types/ServiceResult";
 import { getValidationErrors } from "@/helpers/validation";
 import { headers } from "next/headers";
 
-export async function signUp(input: SignupInput): Promise<ServiceResult> {
+export async function signUp(input: unknown): Promise<ServiceResult> {
   const result = signupSchema.safeParse(input);
 
   if (!result.success) {
@@ -22,9 +20,9 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
   try {
     await auth.api.signUpEmail({
       body: {
-        name: input.name,
-        email: input.email,
-        password: input.password,
+        name: result.data.name,
+        email: result.data.email,
+        password: result.data.password,
       },
     });
 
@@ -43,7 +41,7 @@ export async function signUp(input: SignupInput): Promise<ServiceResult> {
 }
 
 export async function login(
-  input: LoginInput,
+  input: unknown,
 ): Promise<ServiceResult<AuthUser>> {
   const result = loginSchema.safeParse(input);
 
@@ -57,8 +55,8 @@ export async function login(
   try {
     const session = await auth.api.signInEmail({
       body: {
-        email: input.email,
-        password: input.password,
+        email: result.data.email,
+        password: result.data.password,
       },
     });
 

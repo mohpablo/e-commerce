@@ -3,9 +3,25 @@ import { prisma } from "@/lib/prisma";
 import { OrderStatus, PaymentStatus } from "@/lib/generated/prisma/enums";
 import { CreateOrderData } from "@/types/order.type";
 import { Prisma } from "@/lib/generated/prisma/client";
-import type { AdminTableRepositoryQuery } from "@/types/adminTable.type";
+import type { AdminOrdersRepositoryQuery } from "@/types/order.type";
 
 export const orderRepository = {
+  findAdminById(id: string) {
+    return prisma.order.findUnique({ where: { id }, include: { items: true, payments: { orderBy: { createdAt: "desc" } }, user: { select: { role: true } } } });
+  },
+
+  countByCustomer(userId: string) {
+    return prisma.order.count({ where: { userId } });
+  },
+
+  findCustomerPage(userId: string, page: number, pageSize: number) {
+    return prisma.order.findMany({ where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize, select: { id: true, status: true, total: true, createdAt: true } });
+  },
+
+  advanceStatus(id: string, from: OrderStatus, to: OrderStatus) {
+    return prisma.order.updateMany({ where: { id, status: from }, data: { status: to } });
+  },
+
   async createWithActiveProducts(
     data: CreateOrderData,
     productIds: readonly string[],
@@ -33,7 +49,7 @@ export const orderRepository = {
     sort,
     customerId,
     orderId,
-  }: AdminTableRepositoryQuery) {
+  }: AdminOrdersRepositoryQuery) {
     const selectedStatus = Object.values(OrderStatus).find(
       (value) => value === status,
     );
@@ -75,6 +91,7 @@ export const orderRepository = {
           total: true,
           createdAt: true,
           _count: { select: { items: true } },
+          payments: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { status: true } },
         },
       }),
       prisma.order.count({ where }),
@@ -86,6 +103,16 @@ export const orderRepository = {
     return prisma.order.findUnique({
       where: { id },
       include: { items: true },
+    });
+  },
+
+  findResultForUser(userId: string, orderId: string) {
+    return prisma.order.findFirst({
+      where: { id: orderId, userId },
+      select: {
+        id: true, status: true, total: true,
+        payments: { orderBy: { createdAt: "desc" }, take: 1, select: { paymobTransactionId: true } },
+      },
     });
   },
 
@@ -111,18 +138,15 @@ export const orderRepository = {
       maskedPan?: string;
     },
   ) {
-    return prisma.$transaction([
-      prisma.order.update({
-        where: { id: orderId },
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.order.updateMany({
+        where: { id: orderId, status: OrderStatus.PENDING },
         data: { status: orderStatus },
-      }),
-      prisma.payment.create({
-        data: {
-          orderId,
-          ...paymentData,
-        },
-      }),
-    ]);
+      });
+      if (!updated.count) return false;
+      await tx.payment.create({ data: { orderId, ...paymentData } });
+      return true;
+    });
   },
 
   async countOrders(startDate: Date, endDate: Date) {

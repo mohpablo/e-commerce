@@ -199,3 +199,13 @@ export type PaymentDashboardStats = {
 };
   
 
+
+export type AdminPaymentsQuery = {
+  page: number;
+  q: string;
+  status: string;
+  sort: string;
+  orderId: string;
+};
+
+export type AdminPaymentsRepositoryQuery = AdminPaymentsQuery & { pageSize: number };

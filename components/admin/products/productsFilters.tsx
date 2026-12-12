@@ -26,9 +26,11 @@ import {
 type ProductsFiltersProps = {
   categories: { id: string; name: string }[];
   query: InventoryQuery;
+  basePath?: string;
+  fixedCategory?: boolean;
 };
 
-export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
+export function ProductsFilters({ categories, query, basePath = "/admin/products", fixedCategory = false }: ProductsFiltersProps) {
   const { isPending, navigate } = useProducts();
   const [draft, setDraft] = useState(query.q);
   const [previousSearch, setPreviousSearch] = useState(query.q);
@@ -48,16 +50,16 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
 
     searchTimer.current = setTimeout(() => {
       setSubmittedSearch(q);
-      navigate(inventoryHref({ ...query, q, page: 1 }), { replace: true });
+      navigate(inventoryHref({ ...query, q, page: 1 }, basePath), { replace: true });
     }, 300);
 
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
-  }, [draft, isPending, navigate, query]);
+  }, [draft, isPending, navigate, query, basePath]);
 
-  const defaultHref = inventoryHref(defaultInventoryQuery);
-  const appliedFiltersHref = inventoryHref({ ...query, page: 1 });
+  const defaultHref = inventoryHref(fixedCategory ? { ...defaultInventoryQuery, categoryId: query.categoryId, status: "all" } : defaultInventoryQuery, basePath);
+  const appliedFiltersHref = inventoryHref({ ...query, page: 1 }, basePath);
   const hasFilters = draft !== query.q || appliedFiltersHref !== defaultHref;
   const fields = [
     {
@@ -91,7 +93,7 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
             if (searchTimer.current) clearTimeout(searchTimer.current);
             if (!isPending && q !== query.q) {
               setSubmittedSearch(q);
-              navigate(inventoryHref({ ...query, q, page: 1 }), { replace: true });
+              navigate(inventoryHref({ ...query, q, page: 1 }, basePath), { replace: true });
             }
           }}
         >
@@ -133,7 +135,7 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
         disabled={isPending}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {fields.map(({ key, label, options }) => (
+        {fields.filter(({ key }) => !fixedCategory || key !== "categoryId").map(({ key, label, options }) => (
           <div key={key} className="min-w-0 space-y-2">
             <Label htmlFor={key}>{label}</Label>
             <Select<string>
@@ -143,7 +145,7 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
               onValueChange={(value) => {
                 if (value === null) return;
                 const next = parseInventoryQuery({ ...query, [key]: value, page: undefined });
-                const href = inventoryHref(next);
+                const href = inventoryHref(next, basePath);
                 if (href !== appliedFiltersHref) navigate(href);
               }}
             >

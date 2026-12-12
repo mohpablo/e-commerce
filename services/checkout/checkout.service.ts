@@ -1,6 +1,6 @@
 import { calculateCheckoutPricing, getCheckoutPricingFingerprint } from "@/helpers/checkoutPricing";
 import { getValidationErrors } from "@/helpers/validation";
-import { CheckoutInput, checkoutSchema } from "./checkout.validation";
+import { checkoutSchema } from "./checkout.validation";
 import { getCart } from "../cart/cart.service";
 import { CreateIntention } from "../payment/payment.service";
 import { ServiceResult } from "@/types/ServiceResult";
@@ -9,7 +9,7 @@ import { cartRepository } from "@/repositories/cart.repository";
 import { createOrder } from "../order/order.service";
 
 export async function checkout(
-  input: CheckoutInput,
+  input: unknown,
   user: User,
   displayedPricingFingerprint: unknown,
 ): Promise<ServiceResult<{ client_secret: string }>> {
@@ -77,6 +77,9 @@ export async function checkout(
       : []),
   ];
 
+  const resultUrl = new URL("/checkout/result", process.env.NEXT_PUBLIC_APP_URL);
+  resultUrl.searchParams.set("orderId", order.id);
+
   const res = await CreateIntention({
     amount: pricing.totalInCents,
     currency: "EGP",
@@ -90,7 +93,7 @@ export async function checkout(
       country: "EGY",
     },
     items: paymobItems,
-    redirection_url: `${process.env.NEXT_PUBLIC_APP_URL}/checkout/result`,
+    redirection_url: resultUrl.toString(),
     notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/paymob`,
   }).catch((error: unknown) => {
     console.error("Checkout payment session failed:", error);

@@ -1,13 +1,34 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { activeProduct } from "@/constants/product";
 
 export const cartRepository = {
-  async findOrCreateByUserId(userId: string) {
-    return prisma.cart.upsert({
+  async withTransaction<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return prisma.$transaction(operation);
+  },
+
+  async findActiveProductForUpdate(productId: string, tx: Prisma.TransactionClient) {
+    const products = await tx.$queryRaw<Array<{ id: string; stock: number }>>`
+      SELECT "id", "stock" FROM "Product"
+      WHERE "id" = ${productId} AND "archivedAt" IS NULL FOR UPDATE
+    `;
+    return products[0] ?? null;
+  },
+
+  async lockUser(userId: string, tx: Prisma.TransactionClient) {
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+  },
+
+  async findOrCreateByUserId(userId: string, tx: Prisma.TransactionClient) {
+    return tx.cart.upsert({
       where: { userId },
       create: { userId },
       update: {},
     });
+  },
+
+  async lockCart(cartId: string, tx: Prisma.TransactionClient) {
+    await tx.$queryRaw`SELECT "id" FROM "Cart" WHERE "id" = ${cartId} FOR UPDATE`;
   },
 
   async findByUserId(userId: string) {
@@ -47,10 +68,12 @@ export const cartRepository = {
     return result._sum.quantity ?? 0;
   },
 
-  async findItem(cartId: string, productId: string) {
-    return prisma.cartItem.findUnique({
-      where: { cartId_productId: { cartId, productId } },
-    });
+  async findItem(cartId: string, productId: string, tx: Prisma.TransactionClient) {
+    const items = await tx.$queryRaw<Array<{ quantity: number }>>`
+      SELECT "quantity" FROM "CartItem"
+      WHERE "cartId" = ${cartId} AND "productId" = ${productId} FOR UPDATE
+    `;
+    return items[0] ?? null;
   },
 
   async findItemForUser(userId: string, cartItemId: string) {
@@ -60,8 +83,8 @@ export const cartRepository = {
     });
   },
 
-  async setItemQuantity(cartId: string, productId: string, quantity: number) {
-    return prisma.cartItem.upsert({
+  async setItemQuantity(cartId: string, productId: string, quantity: number, tx: Prisma.TransactionClient) {
+    return tx.cartItem.upsert({
       where: { cartId_productId: { cartId, productId } },
       create: { cartId, productId, quantity },
       update: { quantity },

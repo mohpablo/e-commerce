@@ -17,7 +17,7 @@ const statusCopy: Record<
   pending: {
     title: "Payment Processing",
     description:
-      "Your payment is currently being processed. We'll update your order once it's confirmed.",
+      "Your payment status is being confirmed. Check your orders for the latest update.",
     badgeLabel: "Awaiting confirmation",
   },
   failed: {

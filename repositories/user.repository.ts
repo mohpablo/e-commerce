@@ -2,16 +2,20 @@ import { escapeLikeSearch } from "@/helpers/search";
 import { UserRole } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import type { AdminTableRepositoryQuery } from "@/types/adminTable.type";
+import type { AdminCustomersRepositoryQuery } from "@/types/user.types";
 
 export const userRepository = {
+  findAdminCustomerById(id: string) {
+    return prisma.user.findFirst({ where: { id, role: UserRole.USER }, select: { id: true, name: true, email: true, emailVerified: true, createdAt: true, updatedAt: true, _count: { select: { orders: true } } } });
+  },
+
   async findAdminPage({
     page,
     pageSize,
     q,
     status,
     sort,
-  }: AdminTableRepositoryQuery) {
+  }: AdminCustomersRepositoryQuery) {
     const search = escapeLikeSearch(q);
     const where: Prisma.UserWhereInput = {
       role: UserRole.USER,

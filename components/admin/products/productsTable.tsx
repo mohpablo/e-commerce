@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import {
-  Archive, ChevronLeft, ChevronRight, LoaderCircle, MoreHorizontal, Package, Pencil, RotateCcw,
+  Archive, ChevronLeft, ChevronRight, Eye, LoaderCircle, MoreHorizontal, Package, Pencil, RotateCcw,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -222,6 +222,7 @@ export function ProductsTable({
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem render={<Link href={`/admin/products/${product.id}`} />}><Eye /> View</DropdownMenuItem>
                           <DropdownMenuItem
                             render={<Link href={`/admin/products/${product.id}/edit`} />}
                           >

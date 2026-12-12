@@ -2,9 +2,35 @@ import { escapeLikeSearch } from "@/helpers/search";
 import { prisma } from "@/lib/prisma";
 import { activeProduct } from "@/constants/product";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import type { AdminTableRepositoryQuery } from "@/types/adminTable.type";
+import type { AdminCategoriesRepositoryQuery } from "@/types/category.type";
 
 export const categoryRepository = {
+  findById(id: string) {
+    return prisma.category.findUnique({
+      where: { id },
+      select: { id: true, name: true, slug: true, description: true, createdAt: true, updatedAt: true, _count: { select: { products: true } } },
+    });
+  },
+
+  async saveUnique(id: string | null, data: { name: string; slug: string; description: string | null }) {
+    return prisma.$transaction(async (tx) => {
+      // Serializes category writes so concurrent submissions cannot duplicate a name.
+      await tx.$executeRaw`LOCK TABLE "Category" IN SHARE ROW EXCLUSIVE MODE`;
+      const existing = await tx.category.findFirst({
+        where: { name: { equals: data.name, mode: "insensitive" }, ...(id ? { id: { not: id } } : {}) },
+        select: { id: true },
+      });
+      if (existing) return false;
+      if (id) await tx.category.update({ where: { id }, data });
+      else await tx.category.create({ data });
+      return true;
+    });
+  },
+
+  deleteIfEmpty(id: string) {
+    return prisma.category.deleteMany({ where: { id, products: { none: {} } } });
+  },
+
   async getCategories() {
     return prisma.category.findMany({
       orderBy: { name: "asc" },
@@ -12,7 +38,7 @@ export const categoryRepository = {
     });
   },
 
-  async findAdminPage({ page, pageSize, q, sort }: AdminTableRepositoryQuery) {
+  async findAdminPage({ page, pageSize, q, sort }: AdminCategoriesRepositoryQuery) {
     const search = escapeLikeSearch(q);
     const where: Prisma.CategoryWhereInput = q
       ? {

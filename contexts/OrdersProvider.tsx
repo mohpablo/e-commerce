@@ -1,0 +1,24 @@
+"use client";
+
+import { type ReactNode, useCallback, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { OrdersContext } from "./ordersContext";
+
+export function OrdersProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const navigate = useCallback((href: string, options?: { replace?: boolean; scroll?: boolean }) => {
+    startTransition(() => {
+      if (options?.replace) router.replace(href, { scroll: options?.scroll ?? false });
+      else router.push(href, { scroll: options?.scroll ?? false });
+    });
+  }, [router]);
+
+  return (
+    <OrdersContext.Provider value={{ isPending, navigate, feedback, setFeedback }}>
+      {children}
+    </OrdersContext.Provider>
+  );
+}

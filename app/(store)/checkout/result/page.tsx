@@ -1,24 +1,21 @@
-import { PaymentResultStatus, PaymentStatusPanel } from "@/components/payment/paymentStatusPanel";
+import { redirect } from "next/navigation";
+import { PaymentStatusPanel, type PaymentResultStatus } from "@/components/payment/paymentStatusPanel";
 import { TransactionDetailsPanel } from "@/components/payment/transactionDetailsPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
-import type { PaymobRedirectCallbackParams } from "@/types/payment.type";
+import { getCurrentUser } from "@/lib/session";
+import { getUserOrderResult } from "@/services/order/order.service";
 
-type PageProps = {
-  searchParams: Promise<PaymobRedirectCallbackParams>;
-};
-
-export default async function ResultPage({ searchParams }: PageProps) {
-  const params = await searchParams;
-
-  const status: PaymentResultStatus =
-    params.success === "true" ? "success" : params.pending === "true" ? "pending" : "failed";
-
-  const amount = Number(params.amount_cents);
-  const formattedAmount =
-    params.amount_cents && Number.isFinite(amount) && amount >= 0
-      ? formatPrice(amount / 100)
-      : null;
+export default async function ResultPage({ searchParams }: { searchParams: Promise<{ orderId?: string | string[] }> }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const { orderId } = await searchParams;
+  const order = typeof orderId === "string" && orderId
+    ? await getUserOrderResult(user.id, orderId)
+    : null;
+  const status: PaymentResultStatus = !order || order.status === "PENDING"
+    ? "pending"
+    : order.status === "CANCELLED" ? "failed" : "success";
 
   return (
     <section className="flex min-h-[75vh] items-center justify-center px-4 py-10">
@@ -27,9 +24,9 @@ export default async function ResultPage({ searchParams }: PageProps) {
           <PaymentStatusPanel status={status} />
           <TransactionDetailsPanel
             status={status}
-            formattedAmount={formattedAmount}
-            transactionId={params.id || "Unavailable"}
-            orderId={params.order || "Unavailable"}
+            formattedAmount={order ? formatPrice(Number(order.total)) : null}
+            transactionId={order?.payments[0]?.paymobTransactionId ?? "Unavailable"}
+            orderId={order?.id ?? "Unavailable"}
           />
         </CardContent>
       </Card>
