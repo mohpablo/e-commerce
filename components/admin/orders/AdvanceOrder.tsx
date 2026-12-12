@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AdminRowActions } from "@/components/admin/AdminTable";
 
 type Status = "PENDING" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 type Target = Exclude<Status, "PENDING">;
@@ -64,7 +65,7 @@ export function AdvanceOrder({ id, status, updatedAt }: { id: string; status: St
   </div>;
 }
 
-export function DeleteStaleOrders({ id, details = false }: { id?: string; details?: boolean }) {
+export function DeleteStaleOrders({ id, details = false, rowActions }: { id?: string; details?: boolean; rowActions?: { label: string; links: { label: string; href: string }[] } }) {
   const router = useRouter();
   const [preview, setPreview] = useState<{ cutoff: string; count: number } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -96,9 +97,9 @@ export function DeleteStaleOrders({ id, details = false }: { id?: string; detail
   }
 
   return <div className="space-y-2">
-    <Button type="button" variant={id ? "outline" : "destructive"} disabled={pending} onClick={open}>
+    {rowActions ? <AdminRowActions {...rowActions} onDelete={open} disabled={pending} /> : <Button type="button" variant={id ? "outline" : "destructive"} disabled={pending} onClick={open}>
       {pending && !preview ? "Checking..." : id ? "Delete stale order" : "Delete all stale pending orders"}
-    </Button>
+    </Button>}
     {feedback && <p role="status" className="text-sm">{feedback}</p>}
     <AlertDialog open={preview !== null} onOpenChange={(open) => { if (!open && !pending) setPreview(null); }}>
       <AlertDialogContent>

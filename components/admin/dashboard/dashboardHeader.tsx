@@ -1,4 +1,6 @@
 import { CalendarDays } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 type DashboardHeaderProps = {
   startDate: Date;
@@ -25,8 +27,12 @@ export function DashboardHeader({ startDate, endDate }: DashboardHeaderProps) {
           Sales, orders and inventory at a glance.
         </p>
       </div>
+      <div className="flex flex-wrap items-center gap-2">
       <div className="border bg-card text-muted-foreground inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium">
         <CalendarDays size={16} aria-hidden="true" /> {dates.formatRange(startDate, endDate)}
+      </div>
+      <Link href="/admin/orders" className={buttonVariants({ variant: "outline" })}>View orders</Link>
+      <Link href="/admin/products" className={buttonVariants({ variant: "outline" })}>View inventory</Link>
       </div>
     </header>
   );

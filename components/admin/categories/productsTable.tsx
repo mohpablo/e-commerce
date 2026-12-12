@@ -1,13 +1,13 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import {
-  Archive, ChevronLeft, ChevronRight, Eye, LoaderCircle, MoreHorizontal, Package, Pencil, RotateCcw,
+  Archive, Eye, LoaderCircle, MoreHorizontal, Package, Pencil, RotateCcw,
 } from "lucide-react";
 
+import { AdminEmptyRow, AdminPagination, AdminResults } from "@/components/admin/AdminTable";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -105,27 +105,7 @@ export function CategoryProductsTable({
           {feedback}
         </div>
       )}
-      <p className="text-xs text-muted-foreground md:hidden">
-        Scroll the table to see all columns.
-      </p>
-      <div
-        className="rounded-xl border bg-card [&_thead]:bg-muted [&_td]:py-3 relative min-w-0 overflow-hidden"
-        aria-busy={isPending}
-      >
-        {isPending && (
-          <div
-            className="absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-[1px]"
-            aria-live="polite"
-          >
-            <span className="sr-only">Updating inventory results</span>
-            <LoaderCircle
-              className="size-6 motion-safe:animate-spin text-muted-foreground"
-              aria-hidden="true"
-            />
-          </div>
-        )}
-
-        <div className={cn("overflow-x-auto transition-opacity", isPending && "opacity-50")}>
+      <AdminResults isPending={isPending} label="Updating inventory results">
           <Table aria-label="Product inventory">
             <TableHeader>
               <TableRow>
@@ -144,7 +124,7 @@ export function CategoryProductsTable({
                 products.map((product) => (
                   <TableRow key={product.id}>
                     {/* Product */}
-                    <TableCell className="px-4">
+                    <TableCell data-label="Product" className="px-4">
                       <div className="flex items-center gap-3">
                         <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
                           {product.images?.[0]?.url ? (
@@ -173,17 +153,17 @@ export function CategoryProductsTable({
                     </TableCell>
 
                     {/* Category */}
-                    <TableCell>
+                    <TableCell data-label="Category">
                       <span className="text-sm">{product.category?.name ?? "Uncategorized"}</span>
                     </TableCell>
 
                     {/* Price */}
-                    <TableCell className="font-medium tabular-nums">
+                    <TableCell data-label="Price" className="font-medium tabular-nums">
                       {formatPrice(Number(product.price))}
                     </TableCell>
 
                     {/* Stock */}
-                    <TableCell>
+                    <TableCell data-label="Stock">
                       {product.stock <= 0 ? (
                         <Badge variant="destructive">Out of stock</Badge>
                       ) : product.stock <= LOW_STOCK_THRESHOLD ? (
@@ -198,7 +178,7 @@ export function CategoryProductsTable({
                     </TableCell>
 
                     {/* Status */}
-                    <TableCell>
+                    <TableCell data-label="Status">
                       {product.archivedAt ? (
                         <Badge variant="secondary">Archived</Badge>
                       ) : (
@@ -209,12 +189,12 @@ export function CategoryProductsTable({
                     </TableCell>
 
                     {/* Created */}
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                    <TableCell data-label="Created" className="whitespace-nowrap text-muted-foreground">
                       {formatDate(product.createdAt)}
                     </TableCell>
 
                     {/* Action */}
-                    <TableCell className="text-right">
+                    <TableCell data-label="Actions" className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={<Button variant="ghost" size="icon" aria-label={`Actions for ${product.name}`} disabled={isPending || isSaving} />}
@@ -249,35 +229,15 @@ export function CategoryProductsTable({
                   </TableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Package className="size-8 opacity-40" />
-                      <p className="font-medium text-foreground">
-                        {hasFilters
-                          ? "No products match your filters"
-                          : query.status === "archived" ? "No archived products" : query.status === "active" ? "No active products" : "No products in this category"}
-                      </p>
-                      <p className="whitespace-normal text-sm">
-                        {hasFilters
-                          ? "Try another search or reset the filters."
-                          : query.status === "archived"
-                            ? "Archived products will appear here."
-                            : "Products assigned to this category will appear here."}
-                      </p>
-                      {!hasFilters && query.status !== "archived" && (
-                        <Link href="/admin/products/new" className={buttonVariants({ variant: "outline", className: "mt-2" })}>
-                          Add product
-                        </Link>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <AdminEmptyRow colSpan={7}
+                  title={hasFilters ? "No products match your filters" : query.status === "archived" ? "No archived products" : query.status === "active" ? "No active products" : "No products in this category"}
+                  description={hasFilters ? "Try another search or reset the filters." : query.status === "archived" ? "Archived products will appear here." : "Products assigned to this category will appear here."}>
+                  {!hasFilters && query.status !== "archived" && <Link href="/admin/products/new" className={buttonVariants({ variant: "outline", className: "mt-2" })}>Add product</Link>}
+                </AdminEmptyRow>
               )}
             </TableBody>
           </Table>
-        </div>
-      </div>
+      </AdminResults>
 
       <AlertDialog
         open={selected !== null}
@@ -310,40 +270,8 @@ export function CategoryProductsTable({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Pagination */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {total} {total === 1 ? "product" : "products"} · {products.length} on this page
-        </p>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">
-            Page {page} of {Math.max(totalPages, 1)}
-          </span>
-
-          <Button
-            type="button"
-            disabled={!previousHref || isPending}
-            onClick={() => previousHref && navigate(previousHref)}
-            variant="outline"
-            size="icon"
-            aria-label="Previous page"
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-
-          <Button
-            type="button"
-            disabled={!nextHref || isPending}
-            onClick={() => nextHref && navigate(nextHref)}
-            variant="outline"
-            size="icon"
-            aria-label="Next page"
-          >
-            <ChevronRight className="size-4" />
-          </Button>
-        </div>
-      </div>
+      <AdminPagination page={page} totalPages={totalPages} total={total} count={products.length} isPending={isPending}
+        previousHref={previousHref} nextHref={nextHref} navigate={navigate} singular="product" plural="products" />
     </div>
   );
 }

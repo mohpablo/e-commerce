@@ -1,8 +1,7 @@
-import Link from "next/link";
+import { AdminRowActions, PaymentStatusBadge } from "@/components/admin/AdminTable";
 import { OrdersLayout, OrdersEmptyRow } from "./OrdersLayout";
 import type { AdminOrdersQuery } from "@/types/order.type";
 import { OrderStatusBadge } from "@/components/orders/orderStatusBadge";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -17,13 +16,12 @@ import { DeleteStaleOrders } from "./AdvanceOrder";
 
 export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdminOrders>> & { query: AdminOrdersQuery } }) {
   return (
-    <div className="space-y-6">
-    <DeleteStaleOrders />
     <OrdersLayout
       query={data.query}
       total={data.total}
       totalPages={data.totalPages}
       count={data.items.length}
+      actions={<DeleteStaleOrders />}
     >
       <Table aria-label="Orders">
         <TableHeader>
@@ -42,38 +40,38 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
           {data.items.length ? (
             data.items.map((item) => (
               <TableRow key={item.id}>
-                <TableCell className="font-mono" title={item.id}>
+                <TableCell data-label="Order" className="font-mono" title={item.id}>
                   #{item.id.slice(-8)}
                 </TableCell>
-                <TableCell>
-                  <p className="font-medium">{item.shippingName}</p>
+                <TableCell data-label="Customer">
+                  <div><p className="font-medium">{item.shippingName}</p>
                   <p className="text-sm text-muted-foreground">
                     {item.shippingEmail}
-                  </p>
+                  </p></div>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Order status">
                   <OrderStatusBadge status={item.status} />
                 </TableCell>
-                <TableCell>{item.payments[0]?.status ?? "No payment"}</TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell data-label="Payment status"><PaymentStatusBadge status={item.payments[0]?.status} /></TableCell>
+                <TableCell data-label="Items" className="tabular-nums">
                   {item._count.items}
                 </TableCell>
-                <TableCell className="font-medium tabular-nums">
+                <TableCell data-label="Total" className="font-medium tabular-nums">
                   {formatPrice(item.total)}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell data-label="Placed" className="whitespace-nowrap text-muted-foreground">
                   {formatDate(item.createdAt)}
                 </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/admin/orders/${encodeURIComponent(item.id)}`} className={buttonVariants({ variant: "ghost" })} aria-label={`View order ${item.id}`}>View</Link>
-                  <Link
-                    href={`/admin/payments?orderId=${encodeURIComponent(item.id)}`}
-                    className={buttonVariants({ variant: "ghost" })}
-                    aria-label={`View payments for order ${item.id}`}
-                  >
-                    Payments
-                  </Link>
-                  {item.canDeleteStale && <DeleteStaleOrders id={item.id} />}
+                <TableCell data-label="Actions" className="text-right">
+                  {item.canDeleteStale
+                    ? <DeleteStaleOrders id={item.id} rowActions={{ label: `order ${item.id}`, links: [
+                        { label: "View order", href: `/admin/orders/${encodeURIComponent(item.id)}` },
+                        { label: "View payments", href: `/admin/payments?orderId=${encodeURIComponent(item.id)}` },
+                      ] }} />
+                    : <AdminRowActions label={`order ${item.id}`} links={[
+                        { label: "View order", href: `/admin/orders/${encodeURIComponent(item.id)}` },
+                        { label: "View payments", href: `/admin/payments?orderId=${encodeURIComponent(item.id)}` },
+                      ]} />}
                 </TableCell>
               </TableRow>
             ))
@@ -83,6 +81,5 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
         </TableBody>
       </Table>
     </OrdersLayout>
-    </div>
   );
 }

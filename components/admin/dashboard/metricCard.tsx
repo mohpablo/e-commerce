@@ -26,7 +26,7 @@ export function MetricCard({
   const isPositive = change !== null && change !== undefined && change >= 0;
 
   return (
-    <Card className={featured ? "bg-accent ring-ring/30" : undefined}>
+    <Card className={featured ? "bg-accent ring-ring/30" : "transition-colors hover:bg-muted/30"}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
 

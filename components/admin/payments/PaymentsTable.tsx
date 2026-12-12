@@ -1,8 +1,6 @@
-import Link from "next/link";
+import { AdminRowActions, PaymentStatusBadge } from "@/components/admin/AdminTable";
 import { PaymentsLayout, PaymentsEmptyRow } from "./PaymentsLayout";
 import type { AdminPaymentsQuery } from "@/types/payment.type";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,13 +11,6 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getAdminPayments } from "@/services/payment/payment.service";
-
-const labels = {
-  PENDING: "Pending",
-  SUCCESS: "Successful",
-  FAILED: "Failed",
-  REFUNDED: "Refunded",
-} as const;
 
 export function PaymentsTable({ data }: { data: Awaited<ReturnType<typeof getAdminPayments>> & { query: AdminPaymentsQuery } }) {
   return (
@@ -48,47 +39,32 @@ export function PaymentsTable({ data }: { data: Awaited<ReturnType<typeof getAdm
           {data.items.length ? (
             data.items.map((item) => (
               <TableRow key={item.id}>
-                <TableCell className="font-mono [overflow-wrap:anywhere]">
+                <TableCell data-label="Transaction" className="font-mono [overflow-wrap:anywhere]">
                   {item.paymobTransactionId}
                 </TableCell>
-                <TableCell className="font-mono">#{item.orderId.slice(-8)}</TableCell>
-                <TableCell>{item.order.shippingName}</TableCell>
-                <TableCell>Paymob</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      item.status === "FAILED" ? "destructive" : "outline"
-                    }
-                    className={
-                      item.status === "SUCCESS"
-                        ? "border-success/50 text-success"
-                        : undefined
-                    }
-                  >
-                    {labels[item.status]}
-                  </Badge>
+                <TableCell data-label="Order" className="font-mono">#{item.orderId.slice(-8)}</TableCell>
+                <TableCell data-label="Customer">{item.order.shippingName}</TableCell>
+                <TableCell data-label="Provider">Paymob</TableCell>
+                <TableCell data-label="Status">
+                  <PaymentStatusBadge status={item.status} />
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Method">
                   {[item.paymentMethod, item.cardSubType]
                     .filter(Boolean)
                     .join(" / ") || "—"}
                 </TableCell>
-                <TableCell className="font-medium tabular-nums">
+                <TableCell data-label="Amount" className="font-medium tabular-nums">
                   {formatCurrency(item.amountCents / 100, item.currency)}
                 </TableCell>
-                <TableCell>{item.currency}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell data-label="Currency">{item.currency}</TableCell>
+                <TableCell data-label="Created" className="whitespace-nowrap text-muted-foreground">
                   {formatDate(item.createdAt)}
                 </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/admin/payments/${encodeURIComponent(item.id)}`} className={buttonVariants({ variant: "ghost" })} aria-label={`View payment ${item.id}`}>View</Link>
-                  <Link
-                    href={`/admin/orders?orderId=${encodeURIComponent(item.orderId)}`}
-                    className={buttonVariants({ variant: "ghost" })}
-                    aria-label={`View order for transaction ${item.paymobTransactionId}`}
-                  >
-                    Order
-                  </Link>
+                <TableCell data-label="Actions" className="text-right">
+                  <AdminRowActions label={`payment ${item.id}`} links={[
+                    { label: "View payment", href: `/admin/payments/${encodeURIComponent(item.id)}` },
+                    { label: "View order", href: `/admin/orders?orderId=${encodeURIComponent(item.orderId)}` },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))

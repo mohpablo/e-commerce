@@ -156,7 +156,7 @@ export function AdminFormSkeleton() {
   );
 }
 
-export function AdminListSkeleton({ label }: { label: string }) {
+export function AdminListSkeleton({ label, rows = 5 }: { label: string; rows?: number }) {
   return (
     <div role="status" aria-label={`Loading ${label}`} className="space-y-6">
       <span className="sr-only">Loading {label}</span>
@@ -173,15 +173,15 @@ export function AdminListSkeleton({ label }: { label: string }) {
         </div>
       </div>
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="grid grid-cols-4 gap-4 border-b bg-muted p-4">
+        <div className="hidden grid-cols-4 gap-4 border-b bg-muted p-4 md:grid">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-4 w-3/4" />
           ))}
         </div>
-        {Array.from({ length: 5 }, (_, row) => (
+        {Array.from({ length: rows }, (_, row) => (
           <div
             key={row}
-            className="grid grid-cols-4 gap-4 border-b p-4 last:border-0"
+            className="space-y-3 border-b p-4 last:border-0 md:grid md:grid-cols-4 md:gap-4 md:space-y-0"
           >
             {Array.from({ length: 4 }, (_, col) => (
               <Skeleton key={col} className="h-5 w-3/4" />

@@ -1,3 +1,5 @@
+import { AdminResults, AdminRowActions } from "@/components/admin/AdminTable";
+import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +31,7 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
           </CardDescription>
         </div>
 
-        <Badge variant="destructive">{stats.count} products</Badge>
+        <div className="flex flex-wrap items-center gap-2"><Badge variant="destructive">{stats.count} products</Badge><Link href="/admin/products" className="text-sm font-medium text-primary hover:underline">View inventory</Link></div>
       </CardHeader>
 
       <CardContent>
@@ -39,24 +41,25 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
             <p className="text-sm">No low-stock products.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <AdminResults isPending={false}>
             <Table aria-label="Low stock products">
               <TableHeader>
                 <TableRow>
                   <TableHead>Product</TableHead>
                   <TableHead>Stock remaining</TableHead>
                   <TableHead>Condition</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
                 {stats.products.map((product) => (
                   <TableRow key={product.id}>
-                    <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell data-label="Product" className="font-medium">{product.name}</TableCell>
 
-                    <TableCell>{product.stock}</TableCell>
+                    <TableCell data-label="Stock remaining">{product.stock}</TableCell>
 
-                    <TableCell>
+                    <TableCell data-label="Condition">
                       <Badge
                         variant="outline"
                         className={
@@ -68,11 +71,12 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
                         {product.stock === 0 ? "Out of stock" : "Low stock"}
                       </Badge>
                     </TableCell>
+                    <TableCell data-label="Actions" className="text-right"><AdminRowActions label={product.name} links={[{ label: "View product", href: `/admin/products/${encodeURIComponent(product.id)}` }, { label: "Edit product", href: `/admin/products/${encodeURIComponent(product.id)}/edit` }]} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </AdminResults>
         )}
       </CardContent>
     </Card>

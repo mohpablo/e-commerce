@@ -1,8 +1,9 @@
-import Link from "next/link";
+import { AdminRowActions } from "@/components/admin/AdminTable";
 import { Plus } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { CategoriesLayout, CategoriesEmptyRow } from "./CategoriesLayout";
 import type { AdminCategoriesQuery } from "@/types/category.type";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -21,8 +22,8 @@ export function CategoriesTable({ data }: { data: Awaited<ReturnType<typeof getA
       total={data.total}
       totalPages={data.totalPages}
       count={data.items.length}
+      actions={<Link href="/admin/categories/new" className={buttonVariants()}><Plus /> Add category</Link>}
     >
-      <div className="flex justify-end p-4"><Link href="/admin/categories/new" className={buttonVariants()}><Plus /> Add category</Link></div>
       <Table aria-label="Categories">
         <TableHeader>
           <TableRow>
@@ -37,28 +38,24 @@ export function CategoriesTable({ data }: { data: Awaited<ReturnType<typeof getA
           {data.items.length ? (
             data.items.map((item) => (
               <TableRow key={item.id}>
-                <TableCell>
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-sm text-muted-foreground">{item.slug}</p>
+                <TableCell data-label="Category">
+                  <div><p className="font-semibold">{item.name}</p>
+                  <p className="text-sm text-muted-foreground">{item.slug}</p></div>
                 </TableCell>
-                <TableCell className="max-w-80 whitespace-normal text-muted-foreground">
+                <TableCell data-label="Description" className="max-w-80 whitespace-normal text-muted-foreground">
                   {item.description || "—"}
                 </TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell data-label="Active products" className="tabular-nums">
                   {item._count.products}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell data-label="Created" className="whitespace-nowrap text-muted-foreground">
                   {formatDate(item.createdAt)}
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <Link className={buttonVariants({ variant: "ghost" })} href={`/admin/categories/${encodeURIComponent(item.id)}`} aria-label={`View ${item.name}`}>
-                      View
-                    </Link>
-                    <Link className={buttonVariants({ variant: "ghost" })} href={`/admin/categories/${encodeURIComponent(item.id)}/edit`} aria-label={`Edit ${item.name}`}>
-                      Edit
-                    </Link>
-                  </div>
+                <TableCell data-label="Actions" className="text-right">
+                  <AdminRowActions label={item.name} links={[
+                    { label: "View category", href: `/admin/categories/${encodeURIComponent(item.id)}` },
+                    { label: "Edit category", href: `/admin/categories/${encodeURIComponent(item.id)}/edit` },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))

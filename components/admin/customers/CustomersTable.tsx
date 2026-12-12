@@ -1,8 +1,7 @@
-import Link from "next/link";
+import { AdminRowActions } from "@/components/admin/AdminTable";
 import { CustomersLayout, CustomersEmptyRow } from "./CustomersLayout";
 import type { AdminCustomersQuery } from "@/types/user.type";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -37,31 +36,27 @@ export function CustomersTable({ data }: { data: Awaited<ReturnType<typeof getAd
           {data.items.length ? (
             data.items.map((item) => (
               <TableRow key={item.id}>
-                <TableCell>
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-sm text-muted-foreground">{item.email}</p>
+                <TableCell data-label="Customer">
+                  <div><p className="font-semibold">{item.name}</p>
+                  <p className="text-sm text-muted-foreground">{item.email}</p></div>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Email status">
                   <Badge variant={item.emailVerified ? "outline" : "secondary"}>
                     {item.emailVerified ? "Verified" : "Unverified"}
                   </Badge>
                 </TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell data-label="Orders" className="tabular-nums">
                   {item._count.orders}
                 </TableCell>
-                <TableCell>{item.spending.length ? item.spending.map((total) => <p key={total.currency}>{formatCurrency(total.amount, total.currency)}</p>) : "—"}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell data-label="Total spending"><div>{item.spending.length ? item.spending.map((total) => <p key={total.currency}>{formatCurrency(total.amount, total.currency)}</p>) : "—"}</div></TableCell>
+                <TableCell data-label="Joined" className="whitespace-nowrap text-muted-foreground">
                   {formatDate(item.createdAt)}
                 </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/admin/customers/${encodeURIComponent(item.id)}`} className={buttonVariants({ variant: "ghost" })} aria-label={`View customer ${item.id}`}>View</Link>
-                  <Link
-                    href={`/admin/orders?customerId=${encodeURIComponent(item.id)}`}
-                    className={buttonVariants({ variant: "ghost" })}
-                    aria-label={`View orders for ${item.name}`}
-                  >
-                    Orders
-                  </Link>
+                <TableCell data-label="Actions" className="text-right">
+                  <AdminRowActions label={item.name} links={[
+                    { label: "View customer", href: `/admin/customers/${encodeURIComponent(item.id)}` },
+                    { label: "View orders", href: `/admin/orders?customerId=${encodeURIComponent(item.id)}` },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))

@@ -1,3 +1,5 @@
+import { AdminEmptyRow, AdminResults, AdminRowActions } from "@/components/admin/AdminTable";
+import Link from "next/link";
 import { OrderStatusBadge } from "@/components/orders/orderStatusBadge";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,12 +24,12 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recent Orders</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>Recent Orders</CardTitle><Link href="/admin/orders" className="text-sm font-medium text-primary hover:underline">View all orders</Link></div>
         <CardDescription>The latest five orders from your store</CardDescription>
       </CardHeader>
 
       <CardContent>
-        <div className="overflow-x-auto">
+        <AdminResults isPending={false}>
           <Table aria-label="Recent orders">
             <TableHeader>
               <TableRow>
@@ -35,41 +37,39 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
                 <TableHead>Status</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {orders.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                    No orders found.
-                  </TableCell>
-                </TableRow>
+                <AdminEmptyRow colSpan={5} title="No orders yet" description="Recent orders will appear here." />
               ) : (
                 orders.map((order) => (
                   <TableRow key={order.id}>
-                    <TableCell>
+                    <TableCell data-label="Customer">
                       <div>
                         <p className="font-medium">{order.shippingName}</p>
                         <p className="text-xs text-muted-foreground">#{order.id.slice(-8)}</p>
                       </div>
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell data-label="Status">
                       <OrderStatusBadge status={order.status} />
                     </TableCell>
 
-                    <TableCell className="font-medium">{formatPrice(order.total)}</TableCell>
+                    <TableCell data-label="Total" className="font-medium">{formatPrice(order.total)}</TableCell>
 
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                    <TableCell data-label="Date" className="whitespace-nowrap text-muted-foreground">
                       {formatDate(order.createdAt)}
                     </TableCell>
+                    <TableCell data-label="Actions" className="text-right"><AdminRowActions label={`order ${order.id}`} links={[{ label: "View order", href: `/admin/orders/${encodeURIComponent(order.id)}` }]} /></TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </div>
+        </AdminResults>
       </CardContent>
     </Card>
   );
