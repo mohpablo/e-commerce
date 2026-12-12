@@ -133,6 +133,17 @@ export const orderRepository = {
     });
   },
 
+  findByPaymobOrderId(paymobOrderId: string) {
+    return prisma.order.findUnique({ where: { paymobOrderId } });
+  },
+
+  bindPaymobOrder(id: string, paymobOrderId: string) {
+    return prisma.order.updateMany({
+      where: { id, status: OrderStatus.PENDING, paymobOrderId: null },
+      data: { paymobOrderId },
+    });
+  },
+
   findResultForUser(userId: string, orderId: string) {
     return prisma.order.findFirst({
       where: { id: orderId, userId },

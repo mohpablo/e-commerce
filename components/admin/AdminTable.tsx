@@ -14,7 +14,7 @@ export function AdminTableHeader({ title, description, eyebrow = "Store operatio
   return <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
     <div className="min-w-0">
       <p className="mb-2 font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
-      <h1 className="text-4xl font-semibold tracking-tighter text-balance wrap-anywhere sm:text-5xl lg:text-6xl">{title}</h1>
+      <h1 className="text-4xl font-semibold tracking-tighter text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{description}</p>
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

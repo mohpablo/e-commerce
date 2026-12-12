@@ -65,47 +65,42 @@ export async function handlePaymobWebhook(
   const isSuccess = transaction.success;
   const amountCents = transaction.amount_cents;
 
-  let paymobOrderId = "";
-  let localOrderId: string | undefined;
-
-  if (typeof transaction.order === "object" && transaction.order !== null) {
-    paymobOrderId = String(transaction.order.id);
-
-    if (
-      "merchant_order_id" in transaction.order &&
-      typeof transaction.order.merchant_order_id === "string"
-    ) {
-      localOrderId = transaction.order.merchant_order_id;
-    }
-  } else if (typeof transaction.order === "number") {
-    paymobOrderId = String(transaction.order);
-  }
-
-  if (!localOrderId) {
-    return { body: { status: "Missing merchant order ID" }, status: 400 };
-  }
-
-  const order = await orderRepository.findById(localOrderId);
-
-  function logUnmatchedPayment(reason: string) {
+  const providerOrder = typeof transaction.order === "object" && transaction.order !== null
+    ? transaction.order
+    : undefined;
+  const providerOrderId = providerOrder?.id;
+  const paymobOrderId = typeof providerOrderId === "number" && Number.isSafeInteger(providerOrderId) && providerOrderId > 0
+    ? String(providerOrderId)
+    : undefined;
+  // This reference is not in the HMAC and is useful only as a review hint.
+  const merchantOrderId = typeof providerOrder?.merchant_order_id === "string"
+    ? providerOrder.merchant_order_id
+    : undefined;
+  function logUnmatchedPayment(reason: string, localOrderId?: string) {
     console.error("Paymob webhook requires manual review:", {
       reason,
       paymobTransactionId,
       orderId: localOrderId,
       paymobOrderId,
+      unverifiedMerchantOrderId: merchantOrderId,
       amountCents,
       currency: transaction.currency,
     });
   }
 
+  if (!paymobOrderId) {
+    logUnmatchedPayment("Missing or invalid signed Paymob order ID");
+    return { body: { status: "Invalid Paymob order ID" }, status: 400 };
+  }
+
+  const order = await orderRepository.findByPaymobOrderId(paymobOrderId);
   if (!order) {
     logUnmatchedPayment("Order not found");
     return { body: { status: "Order not found" }, status: 404 };
   }
-
   if (order.status !== "PENDING") {
     if (order.status === "CANCELLED" && isSuccess && !transaction.pending) {
-      logUnmatchedPayment("Successful payment for cancelled order");
+      logUnmatchedPayment("Successful payment for cancelled order", order.id);
     }
     return { body: { status: "Already processed" }, status: 200 };
   }
@@ -144,11 +139,11 @@ export async function handlePaymobWebhook(
   if (!updated) {
     // The order may have been cancelled or deleted after the initial read.
     try {
-      const current = await orderRepository.findById(localOrderId);
-      if (!current) logUnmatchedPayment("Order deleted while processing payment");
-      else if (current.status === "CANCELLED" && isSuccess && !transaction.pending) logUnmatchedPayment("Successful payment for cancelled order");
+      const current = await orderRepository.findById(order.id);
+      if (!current) logUnmatchedPayment("Order deleted while processing payment", order.id);
+      else if (current.status === "CANCELLED" && isSuccess && !transaction.pending) logUnmatchedPayment("Successful payment for cancelled order", order.id);
     } catch (error) {
-      logUnmatchedPayment("Unable to check order after Paymob update");
+      logUnmatchedPayment("Unable to check order after Paymob update", order.id);
       console.error("Unable to check order after Paymob update:", error);
     }
   }

@@ -199,6 +199,8 @@ model CartItem {
 model Order {
   id String @id @default(cuid())
 
+  paymobOrderId String? @unique
+
   userId String
   user   User   @relation(fields: [userId], references: [id])
 

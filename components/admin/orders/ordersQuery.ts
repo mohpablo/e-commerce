@@ -1,7 +1,6 @@
-import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { dateSorts, parsePage, readParam, type AdminTableConfig, type UrlParams } from "@/helpers/adminTable";
 import type { AdminOrdersQuery } from "@/types/order.type";
-const dateSorts = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }];
-export const ordersConfig: { path: string; title: string; description: string; searchLabel: string; sorts: readonly { value: string; label: string }[]; statuses: readonly { value: string; label: string }[] } = {
+export const ordersConfig: AdminTableConfig = {
     path: "/admin/orders",
     title: "Orders",
     description: "Review orders and their delivery status.",
@@ -20,19 +19,14 @@ export const ordersConfig: { path: string; title: string; description: string; s
       { value: "CANCELLED", label: "Cancelled" },
     ],
   };
-type UrlParams = Record<string, string | string[] | undefined>;
-const maxPage = Math.floor(2_147_483_647 / ADMIN_TABLE_PAGE_SIZE) + 1;
 export function parseOrdersQuery(params: UrlParams): AdminOrdersQuery {
-  const read = (key: string) => { const value = params[key]; return (Array.isArray(value) ? value[0] : value)?.trim() ?? ""; };
-  const rawPage = read("page");
-  const page = Number(rawPage);
   return {
-    page: /^[1-9]\d*$/.test(rawPage) && page <= maxPage ? page : 1,
-    q: read("q"),
-    sort: ordersConfig.sorts.find(item => item.value === read("sort"))?.value ?? ordersConfig.sorts[0].value,
-    status: ordersConfig.statuses.find(item => item.value === read("status"))?.value ?? "",
-    customerId: read("customerId"),
-    orderId: read("orderId"),
+    page: parsePage(readParam(params, "page")),
+    q: readParam(params, "q"),
+    sort: ordersConfig.sorts.find(item => item.value === readParam(params, "sort"))?.value ?? ordersConfig.sorts[0].value,
+    status: ordersConfig.statuses.find(item => item.value === readParam(params, "status"))?.value ?? "",
+    customerId: readParam(params, "customerId"),
+    orderId: readParam(params, "orderId"),
   };
 }
 export function ordersHref(query: AdminOrdersQuery) {
