@@ -28,17 +28,17 @@ export function Catalog({
   return (
     <div>
       <header className="border-b bg-muted py-10 md:py-16">
-        <div className="mx-auto w-[92%] max-w-[1370px]">
+        <div className="mx-auto w-[92%] max-w-342.5">
           <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest mb-3 text-muted-foreground">
             {category ? "The category edit" : "The store catalog"}
           </p>
-          <h1 className="text-4xl font-semibold tracking-tighter [overflow-wrap:anywhere] md:text-6xl">
+          <h1 className="text-4xl font-semibold tracking-tighter wrap-anywhere md:text-6xl">
             {title}
           </h1>
           <p className="mt-4 max-w-lg text-muted-foreground">{description}</p>
         </div>
       </header>
-      <div className="mx-auto w-[92%] max-w-[1370px] pt-6 pb-16">
+      <div className="mx-auto w-[92%] max-w-342.5 pt-6 pb-16">
         <nav className="flex flex-wrap gap-2 border-b pb-5" aria-label="Shop by category">
           <Link
             className={buttonVariants({
@@ -54,7 +54,7 @@ export function Catalog({
             <Link
               className={buttonVariants({
                 variant: item.slug === category ? "default" : "outline",
-                className: "min-h-10 h-auto whitespace-normal [overflow-wrap:anywhere] max-w-full",
+                className: "min-h-10 h-auto whitespace-normal wrap-anywhere max-w-full",
               })}
               key={item.id}
               href={`/categories/${item.slug}`}
