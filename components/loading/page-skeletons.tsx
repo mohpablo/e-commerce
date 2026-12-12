@@ -57,15 +57,15 @@ export function HomeSkeleton() {
   return (
     <LoadingRegion label="Loading storefront">
       <div className="bg-muted">
-        <div className="mx-auto grid w-[92%] max-w-342.5 items-center gap-8 py-12 md:min-h-150 md:grid-cols-2">
+        <div className="mx-auto grid w-[92%] max-w-[1370px] items-center gap-8 py-12 md:min-h-[600px] md:grid-cols-2">
           <div className="space-y-6">
             <Heading />
             <Skeleton className="h-11 w-48" />
           </div>
-          <Skeleton className="aspect-square max-h-120 w-full" />
+          <Skeleton className="aspect-square max-h-[480px] w-full" />
         </div>
       </div>
-      <div className="mx-auto w-[92%] max-w-342.5 space-y-8 py-16">
+      <div className="mx-auto w-[92%] max-w-[1370px] space-y-8 py-16">
         <Heading />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -77,7 +77,7 @@ export function ProductSkeleton() {
   return (
     <LoadingRegion
       label="Loading product"
-      className="mx-auto w-[92%] max-w-342.5 space-y-6 py-8"
+      className="mx-auto w-[92%] max-w-[1370px] space-y-6 py-8"
     >
       <Skeleton className="h-4 w-48" />
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-[5vw]">

@@ -12,7 +12,8 @@ const ROWS = 10;
 
 export default function AdminProductsLoading() {
   return (
-    <div className="space-y-6" aria-busy="true">
+    <div className="space-y-6" role="status" aria-label="Loading inventory" aria-busy="true">
+      <span className="sr-only">Loading inventory</span>
       {/* Header */}
       <div className="space-y-2">
         <Skeleton className="h-8 w-40" />
