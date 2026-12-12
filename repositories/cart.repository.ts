@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { ReservationState } from "@/lib/generated/prisma/enums";
 import { activeProduct } from "@/constants/product";
 
 export const cartRepository = {
@@ -31,8 +32,8 @@ export const cartRepository = {
     await tx.$queryRaw`SELECT "id" FROM "Cart" WHERE "id" = ${cartId} FOR UPDATE`;
   },
 
-  async findByUserId(userId: string) {
-    return prisma.cart.findUnique({
+  async findByUserId(userId: string, tx: Prisma.TransactionClient = prisma) {
+    return tx.cart.findUnique({
       where: { userId },
       include: {
         items: {
@@ -69,15 +70,15 @@ export const cartRepository = {
   },
 
   async findItem(cartId: string, productId: string, tx: Prisma.TransactionClient) {
-    const items = await tx.$queryRaw<Array<{ quantity: number }>>`
-      SELECT "quantity" FROM "CartItem"
+    const items = await tx.$queryRaw<Array<{ id: string; quantity: number }>>`
+      SELECT "id", "quantity" FROM "CartItem"
       WHERE "cartId" = ${cartId} AND "productId" = ${productId} FOR UPDATE
     `;
     return items[0] ?? null;
   },
 
-  async findItemForUser(userId: string, cartItemId: string) {
-    return prisma.cartItem.findFirst({
+  async findItemForUser(userId: string, cartItemId: string, tx: Prisma.TransactionClient) {
+    return tx.cartItem.findFirst({
       where: { id: cartItemId, cart: { userId }, product: activeProduct },
       include: { product: { select: { stock: true } } },
     });
@@ -91,32 +92,44 @@ export const cartRepository = {
     });
   },
 
-  async updateItemQuantity(
-    userId: string,
-    cartItemId: string,
-    quantity: number,
-  ) {
-    return prisma.cartItem.updateMany({
+  async heldCheckoutQuantity(tx: Prisma.TransactionClient, userId: string, cartItemId: string) {
+    const line = await tx.orderItem.findFirst({
+      where: { checkoutCartItemId: cartItemId, order: { userId, reservationState: ReservationState.HELD } },
+      select: { id: true, checkoutQuantity: true },
+    });
+    return line;
+  },
+
+  async updateItemQuantity(tx: Prisma.TransactionClient, userId: string, cartItemId: string, quantity: number) {
+    return tx.cartItem.updateMany({
       where: { id: cartItemId, cart: { userId } },
       data: { quantity },
     });
   },
 
-  async deleteItem(userId: string, cartItemId: string) {
-    return prisma.cartItem.deleteMany({
+  async reduceCheckoutQuantity(tx: Prisma.TransactionClient, id: string, quantity: number) {
+    return tx.orderItem.update({ where: { id }, data: { checkoutQuantity: quantity } });
+  },
+
+  async deleteItem(tx: Prisma.TransactionClient, userId: string, cartItemId: string) {
+    return tx.cartItem.deleteMany({
       where: { id: cartItemId, cart: { userId } },
     });
   },
 
-  async removeCheckedOutItems(
-    userId: string,
-    items: ReadonlyArray<{ id: string; quantity: number }>,
-  ) {
-    return prisma.cartItem.deleteMany({
-      where: {
-        cart: { userId },
-        OR: items.map(({ id, quantity }) => ({ id, quantity })),
-      },
+  async removePurchasedItems(tx: Prisma.TransactionClient, userId: string, orderId: string) {
+    const lines = await tx.orderItem.findMany({
+      where: { orderId, checkoutCartItemId: { not: null }, checkoutQuantity: { gt: 0 } },
+      select: { checkoutCartItemId: true, checkoutQuantity: true },
     });
+    for (const { checkoutCartItemId: id, checkoutQuantity } of lines) {
+      if (!id) continue;
+      const where = { id, cart: { userId } };
+      await tx.cartItem.deleteMany({ where: { ...where, quantity: { lte: checkoutQuantity } } });
+      await tx.cartItem.updateMany({
+        where: { ...where, quantity: { gt: checkoutQuantity } },
+        data: { quantity: { decrement: checkoutQuantity } },
+      });
+    }
   },
 };

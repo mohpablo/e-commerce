@@ -54,13 +54,15 @@ export function PaymentsFilters({
     status: "",
     sort: config.sorts[0].value,
     orderId: "",
+    review: false,
   };
   const isFiltered =
     draft !== "" ||
     query.q !== "" ||
     query.status !== "" ||
     query.sort !== defaultQuery.sort ||
-    query.orderId !== "";
+    query.orderId !== "" ||
+    query.review;
   function change(field: "sort" | "status", value: string | null) {
     if (value === null || isPending || value === query[field]) return;
     navigate(paymentsHref({ ...query, [field]: value, page: 1 }));
@@ -107,6 +109,15 @@ export function PaymentsFilters({
             Search
           </Button>
         </form>
+        <Button
+          type="button"
+          variant={query.review ? "secondary" : "outline"}
+          aria-pressed={query.review}
+          disabled={isPending}
+          onClick={() => navigate(paymentsHref({ ...query, review: !query.review, page: 1 }))}
+        >
+          Needs review
+        </Button>
         <Button
           type="button"
           variant="outline"

@@ -159,6 +159,7 @@ export type AdminPaymentsQuery = {
   status: string;
   sort: string;
   orderId: string;
+  review: boolean;
 };
 
 export type AdminPaymentsRepositoryQuery = AdminPaymentsQuery & { pageSize: number };

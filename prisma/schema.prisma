@@ -122,6 +122,7 @@ model Product {
   description String?
   price       Decimal @db.Decimal(10, 2)
   stock       Int     @default(0)
+  stockVersion Int    @default(0)
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
@@ -204,7 +205,14 @@ model Order {
   userId String
   user   User   @relation(fields: [userId], references: [id])
 
-  status OrderStatus @default(PENDING)
+  status               OrderStatus         @default(PENDING)
+  reservationState     ReservationState    @default(NONE)
+  reservationExpiresAt DateTime?
+  closureReason        OrderClosureReason?
+
+  checkoutFingerprint  String?
+  checkoutSecret       String?
+  checkoutSessionUntil DateTime?
 
   subtotal     Decimal @db.Decimal(10, 2)
   shippingCost Decimal @default(0) @db.Decimal(10, 2)
@@ -218,12 +226,26 @@ model Order {
 
   items    OrderItem[]
   payments Payment[]
+  checkoutAttempts CheckoutAttempt[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([id, userId])
   @@index([userId])
   @@index([status])
+  @@index([reservationState, reservationExpiresAt])
+}
+
+// A form token is remembered even after the order is paid or cancelled.
+model CheckoutAttempt {
+  userId     String
+  requestKey String
+  orderId    String
+  order      Order @relation(fields: [orderId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@id([userId, requestKey])
+  @@index([orderId])
 }
 
 // =========================
@@ -244,6 +266,10 @@ model OrderItem {
   quantity    Int
   subtotal    Decimal @db.Decimal(10, 2)
 
+  checkoutCartItemId String?
+  checkoutQuantity   Int     @default(0)
+
+  @@index([checkoutCartItemId])
   @@index([orderId])
   @@index([productId])
 }
@@ -254,11 +280,13 @@ model OrderItem {
 
 model Payment {
   id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String?
+  order   Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
   paymobTransactionId String @unique
-  paymobOrderId       String
+  paymobOrderId       String?
+  orderReference      String?
+  reviewReason        PaymentReviewReason?
 
   amountCents Int
   currency    String        @default("EGP")
@@ -272,6 +300,8 @@ model Payment {
   updatedAt DateTime @updatedAt
 
   @@index([orderId])
+  @@index([reviewReason, createdAt])
+  @@index([paymobOrderId, reviewReason])
 }
 
 // =========================
@@ -291,4 +321,31 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   REFUNDED
+}
+
+enum ReservationState {
+  NONE
+  HELD
+  CONSUMED
+  RELEASED
+}
+
+enum OrderClosureReason {
+  INTENTION_FAILED
+  PAYMENT_FAILED
+  ADMIN_CANCELLED
+  STALE_CANCELLED
+  CHECKOUT_REPLACED
+  EXPIRED
+}
+
+enum PaymentReviewReason {
+  UNKNOWN_ORDER
+  MISSING_PROVIDER_ORDER
+  ORDER_DELETED
+  CANCELLED_ORDER
+  EXPIRED_RESERVATION
+  LEGACY_ORDER
+  ADDITIONAL_PAYMENT
+  AMOUNT_OR_CURRENCY_MISMATCH
 }

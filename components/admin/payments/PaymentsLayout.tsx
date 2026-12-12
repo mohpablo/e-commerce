@@ -19,7 +19,7 @@ export function PaymentsLayout({ query, total, totalPages, count, children, acti
 }
 
 export function PaymentsEmptyRow({ query, colSpan }: { query: AdminPaymentsQuery; colSpan: number }) {
-  const filtered = Boolean(query.q || query.status || query.orderId);
+  const filtered = Boolean(query.q || query.status || query.orderId || query.review);
   return <AdminEmptyRow colSpan={colSpan}
     title={filtered ? "No results match your filters" : `No ${paymentsConfig.title.toLowerCase()} yet`}
     description={filtered ? "Try another search or reset the filters." : "Records will appear here when available."} />;

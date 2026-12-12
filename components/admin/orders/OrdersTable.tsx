@@ -1,3 +1,4 @@
+import { PaymentReview } from "@/components/admin/payments/PaymentReview";
 import { AdminRowActions, PaymentStatusBadge } from "@/components/admin/AdminTable";
 import { OrdersLayout, OrdersEmptyRow } from "./OrdersLayout";
 import type { AdminOrdersQuery } from "@/types/order.type";
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/table";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getAdminOrders } from "@/services/order/order.service";
-import { DeleteStaleOrders } from "./AdvanceOrder";
+import { CancelStaleOrders } from "./AdvanceOrder";
 
 export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdminOrders>> & { query: AdminOrdersQuery } }) {
   return (
@@ -21,7 +22,7 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
       total={data.total}
       totalPages={data.totalPages}
       count={data.items.length}
-      actions={<DeleteStaleOrders />}
+      actions={<CancelStaleOrders />}
     >
       <Table aria-label="Orders">
         <TableHeader>
@@ -52,7 +53,7 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
                 <TableCell data-label="Order status">
                   <OrderStatusBadge status={item.status} />
                 </TableCell>
-                <TableCell data-label="Payment status"><PaymentStatusBadge status={item.payments[0]?.status} /></TableCell>
+                <TableCell data-label="Payment status"><PaymentStatusBadge status={item.payments[0]?.status} />{item.payments[0]?.reviewReason && <PaymentReview reason={item.payments[0].reviewReason} />}</TableCell>
                 <TableCell data-label="Items" className="tabular-nums">
                   {item._count.items}
                 </TableCell>
@@ -63,8 +64,8 @@ export function OrdersTable({ data }: { data: Awaited<ReturnType<typeof getAdmin
                   {formatDate(item.createdAt)}
                 </TableCell>
                 <TableCell data-label="Actions" className="text-right">
-                  {item.canDeleteStale
-                    ? <DeleteStaleOrders id={item.id} rowActions={{ label: `order ${item.id}`, links: [
+                  {item.canCancelStale
+                    ? <CancelStaleOrders id={item.id} rowActions={{ label: `order ${item.id}`, links: [
                         { label: "View order", href: `/admin/orders/${encodeURIComponent(item.id)}` },
                         { label: "View payments", href: `/admin/payments?orderId=${encodeURIComponent(item.id)}` },
                       ] }} />

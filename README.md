@@ -1,4 +1,6 @@
+<!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated-section:v1:8b7de97db3bda0b5bcc95538e65b5614655ccc05bd29518fd948d6d4e7eb6b4a -->
 
 # Store — E-commerce Portfolio
 
@@ -73,7 +75,7 @@ npx next typegen
 npx tsc --noEmit
 ```
 
-Automated tests are not implemented yet.
+Stock, checkout, and payment integration tests require a disposable PostgreSQL database named `ecommerce_reservations_test` on `127.0.0.1` with migrations already applied. Set `TEST_DATABASE_URL` to that database and run `npm run test:stock`. The suite does not use the application's database URL or call Paymob.
 
 For deployment, configure the production origin, provider settings, and storage hostname. The current `npm run build` also runs database migrations. To apply migrations as a separate release step, use the explicit Prisma migration command above and set the build command to:
 
@@ -83,7 +85,22 @@ npx prisma generate --config prisma7.config.ts && npx next build
 
 For a self-hosted Node deployment, start the built app with `npm start`.
 
+### Stock reservation rollout
+
+Before applying the stock migration, use a read-only connection to report products where `Product.stock < 0` and orders where `Order.status = 'PENDING'`. Resolve negative stock explicitly. Existing orders start with no reservation: cancellation will not increase stock, and successful callbacks on legacy pending orders need manual reconciliation.
+
+For the checkout attempt migration, reconcile any shoppers with more than one held order before applying the unique index. Existing orders do not get synthetic checkout attempt keys or cart snapshots.
+
+New checkout orders hold stock for the Paymob intention lifetime (60 minutes) plus a 10-minute buffer. Product detail views, store listings, add-to-cart, and checkout can reclaim expired holds for the products they use. Set `CRON_SECRET` in Vercel to enable the authenticated daily cleanup as a fallback. On a plan with more frequent cron, the schedule can be shortened in `vercel.json`.
+
+### Payment review
+
+In **Admin → Payments**, select **Needs review** to find verified successful payments that could not safely settle an order. The list includes late payments after stock was released, extra payments, mismatched totals, and unmatched or detached orders. The details page shows the reason and Paymob references. These payments do not count toward normal order revenue.
+
+An unmatched payment can be reconciled when a checkout is bound to the same signed Paymob order ID. Cancelling or expiring an order does not reactivate it if a payment arrives later. Review the transaction in Paymob and issue a refund manually if appropriate.
+
 ## Current limits
 
-This is a portfolio project. Checkout does not reserve or decrement stock, and repeated checkout submissions can create separate pending orders. The cart is cleared for the submitted lines when a payment session starts, before confirmation. Late successful payments on cancelled orders are logged for manual review. Use test credentials when demonstrating checkout.
+This is a portfolio project. Submitting the same checkout again reuses the original order and payment session when available. A confirmed cart or price change replaces the old hold if the new stock can be reserved. The cart keeps its items until a verified payment is applied, then removes only the purchased quantities that are still there. An older hosted payment link may still be payable after its order is replaced; late successful payments are recorded for manual review and do not reopen the order. The app does not issue refunds automatically. Use test credentials when demonstrating checkout.
 
+<!-- /coderabbit-ai-generated:v1 -->

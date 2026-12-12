@@ -21,6 +21,7 @@ export function parsePaymentsQuery(params: UrlParams): AdminPaymentsQuery {
     sort: paymentsConfig.sorts.find(item => item.value === readParam(params, "sort"))?.value ?? paymentsConfig.sorts[0].value,
     status: paymentsConfig.statuses.find(item => item.value === readParam(params, "status"))?.value ?? "",
     orderId: readParam(params, "orderId"),
+    review: readParam(params, "review") === "1",
   };
 }
 export function paymentsHref(query: AdminPaymentsQuery) {
@@ -28,6 +29,7 @@ export function paymentsHref(query: AdminPaymentsQuery) {
   if (query.q) params.set("q", query.q);
   if (query.status) params.set("status", query.status);
   if (query.orderId) params.set("orderId", query.orderId);
+  if (query.review) params.set("review", "1");
   if (query.sort !== paymentsConfig.sorts[0].value) params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
   const search = params.toString();

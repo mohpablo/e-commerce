@@ -1,5 +1,6 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ReservationState } from "@/lib/generated/prisma/enums";
 import {
   LOW_STOCK_LIMIT,
   LOW_STOCK_THRESHOLD,
@@ -100,6 +101,13 @@ export const productRepository = {
     ]);
 
     return { items, total };
+  },
+
+  findActiveIdBySlug(slug: string) {
+    return prisma.product.findUnique({
+      where: { slug, ...activeProduct },
+      select: { id: true },
+    });
   },
 
   async findBySlug(slug: string) {
@@ -250,10 +258,28 @@ export const productRepository = {
     });
   },
 
-  async update(id: string, data: Prisma.ProductUpdateInput) {
-    return prisma.product.update({
-      where: { id },
-      data,
+  async update(id: string, stockVersion: number, data: Omit<Prisma.ProductUncheckedUpdateManyInput, "stock"> & { stock: number }) {
+    return prisma.$transaction(async (tx) => {
+      const [current] = await tx.$queryRaw<{ stock: number }[]>`
+        SELECT "stock" FROM "Product" WHERE "id" = ${id} AND "stockVersion" = ${stockVersion}
+        FOR UPDATE
+      `;
+      if (!current) return { count: 0, stockLimit: false };
+      if (data.stock > current.stock) {
+        // A stock increase must leave room to return every unit held on pending orders.
+        const { _sum } = await tx.orderItem.aggregate({
+          where: { productId: id, order: { reservationState: ReservationState.HELD } },
+          _sum: { quantity: true },
+        });
+        if (data.stock + (_sum.quantity ?? 0) > 2_147_483_647) {
+          return { count: 0, stockLimit: true };
+        }
+      }
+      const result = await tx.product.updateMany({
+        where: { id, stockVersion },
+        data: { ...data, stockVersion: { increment: 1 } },
+      });
+      return { ...result, stockLimit: false };
     });
   },
 

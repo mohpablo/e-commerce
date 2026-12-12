@@ -34,7 +34,7 @@ export async function checkoutAction(
 
   let result: Awaited<ReturnType<typeof checkout>>;
   try {
-    result = await checkout(raw, user, formData.get("pricingFingerprint"));
+    result = await checkout(raw, user, formData.get("pricingFingerprint"), formData.get("requestKey"));
   } catch (error) {
     console.error("Checkout failed:", error);
     return {
@@ -53,7 +53,10 @@ export async function checkoutAction(
     };
   }
 
-  const clientSecret = result.data?.client_secret;
+  if (result.data?.kind === "result") {
+    redirect(`/checkout/result?orderId=${encodeURIComponent(result.data.orderId)}`);
+  }
+  const clientSecret = result.data?.clientSecret;
   if (!clientSecret) {
     return {
       errors: {

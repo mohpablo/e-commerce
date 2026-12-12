@@ -44,8 +44,9 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       {/* Product Information */}
-      <form action={formAction} className="space-y-6">
+      <form key={product.stockVersion} action={formAction} className="space-y-6">
         <input type="hidden" name="productId" value={product.id} />
+        <input type="hidden" name="stockVersion" value={product.stockVersion} />
 
         {/* Basic Information */}
         <Card>
@@ -218,12 +219,12 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
           </div>
         )}
 
-        {(state.errors?._form || state.errors?.auth || state.errors?.productId) && (
+        {(state.errors?._form || state.errors?.auth || state.errors?.productId || state.errors?.stockVersion) && (
           <div
             role="alert"
             className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
           >
-            {state.errors._form?.[0] ?? state.errors.auth?.[0] ?? state.errors.productId?.[0]}
+            {state.errors._form?.[0] ?? state.errors.auth?.[0] ?? state.errors.productId?.[0] ?? state.errors.stockVersion?.[0]}
           </div>
         )}
 

@@ -8,7 +8,7 @@ export const paymentRepository = {
   findAdminById(id: string) {
     return prisma.payment.findUnique({
       where: { id },
-      select: { id: true, orderId: true, paymobTransactionId: true, paymobOrderId: true, amountCents: true, currency: true, status: true, paymentMethod: true, cardSubType: true, maskedPan: true, createdAt: true, updatedAt: true,
+      select: { id: true, orderId: true, orderReference: true, reviewReason: true, paymobTransactionId: true, paymobOrderId: true, amountCents: true, currency: true, status: true, paymentMethod: true, cardSubType: true, maskedPan: true, createdAt: true, updatedAt: true,
         order: { select: { shippingName: true, shippingEmail: true, total: true, status: true, userId: true } } },
     });
   },
@@ -20,6 +20,7 @@ export const paymentRepository = {
     status,
     sort,
     orderId,
+    review,
   }: AdminPaymentsRepositoryQuery) {
     const selectedStatus = Object.values(PaymentStatus).find(
       (value) => value === status,
@@ -27,6 +28,7 @@ export const paymentRepository = {
     const search = escapeLikeSearch(q);
     const where: Prisma.PaymentWhereInput = {
       ...(orderId ? { orderId } : {}),
+      ...(review ? { reviewReason: { not: null } } : {}),
       ...(selectedStatus ? { status: selectedStatus } : {}),
       ...(q
         ? {
@@ -36,6 +38,7 @@ export const paymentRepository = {
               },
               { paymobOrderId: { contains: search, mode: "insensitive" } },
               { orderId: { contains: search, mode: "insensitive" } },
+              { orderReference: { contains: search, mode: "insensitive" } },
               {
                 order: {
                   is: {
@@ -73,7 +76,10 @@ export const paymentRepository = {
         select: {
           id: true,
           orderId: true,
+          orderReference: true,
+          reviewReason: true,
           paymobTransactionId: true,
+          paymobOrderId: true,
           amountCents: true,
           currency: true,
           status: true,
@@ -93,7 +99,7 @@ export const paymentRepository = {
     return prisma.$queryRaw<Array<{ userId: string; currency: string; amountCents: bigint }>>(Prisma.sql`
       SELECT o."userId", p."currency", SUM(p."amountCents") AS "amountCents"
       FROM "Payment" p JOIN "Order" o ON o."id" = p."orderId"
-      WHERE o."userId" IN (${Prisma.join([...userIds])}) AND p."status" = 'SUCCESS'
+      WHERE o."userId" IN (${Prisma.join([...userIds])}) AND p."status" = 'SUCCESS' AND p."reviewReason" IS NULL
       GROUP BY o."userId", p."currency"
       ORDER BY o."userId", p."currency"
     `);
@@ -103,6 +109,8 @@ export const paymentRepository = {
     const revenue = await prisma.payment.aggregate({
       where: {
         status: PaymentStatus.SUCCESS,
+        orderId: { not: null },
+        reviewReason: null,
         createdAt: {
           gte: startDate,
           lt: endDate,
@@ -132,6 +140,8 @@ export const paymentRepository = {
     const payments = await prisma.payment.findMany({
       where: {
         status: PaymentStatus.SUCCESS,
+        orderId: { not: null },
+        reviewReason: null,
         createdAt: {
           gte: startDate,
           lt: endDate,

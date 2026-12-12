@@ -80,7 +80,7 @@ type AdminProduct = NonNullable<Awaited<ReturnType<typeof getAdminProductById>>>
 
 export type AdminProductEditData = Pick<
   AdminProduct,
-  "id" | "name" | "slug" | "description" | "price" | "stock" | "categoryId"
+  "id" | "name" | "slug" | "description" | "price" | "stock" | "stockVersion" | "categoryId"
 > & {
   images: Pick<AdminProduct["images"][number], "id" | "key" | "url" | "alt" | "position">[];
 };

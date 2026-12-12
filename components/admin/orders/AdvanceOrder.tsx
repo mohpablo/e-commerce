@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { advanceOrder, deleteStaleOrders, previewStaleOrders, saveOrderShipping, type OrderActionState } from "@/app/actions/order.action";
+import { advanceOrder, cancelStaleOrders, previewStaleOrders, saveOrderShipping, type OrderActionState } from "@/app/actions/order.action";
 import { getFirstError, ORDER_CHANGED_ERROR } from "@/helpers/errors";
 import type { ValidationErrors } from "@/types/ServiceResult";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ export function AdvanceOrder({ id, status, updatedAt }: { id: string; status: St
       <AlertDialogContent>
         <AlertDialogTitle>Mark order {target?.toLowerCase()}?</AlertDialogTitle>
         <AlertDialogDescription>
-          {target === "CANCELLED" ? "Cancelling an order does not refund a payment automatically. Refunds must be handled manually in Paymob." : "Confirm this order status change."}
+          {target === "CANCELLED" ? "Cancelling does not issue a refund. Handle refunds in Paymob. For a paid order, stock is not restored automatically; adjust it manually if nothing was shipped." : "Confirm this order status change."}
         </AlertDialogDescription>
         <form action={action} className="space-y-4">
           <input type="hidden" name="id" value={id} />
@@ -80,7 +80,7 @@ export function AdvanceOrder({ id, status, updatedAt }: { id: string; status: St
   </div>;
 }
 
-export function DeleteStaleOrders({ id, details = false, rowActions }: { id?: string; details?: boolean; rowActions?: { label: string; links: { label: string; href: string }[] } }) {
+export function CancelStaleOrders({ id, rowActions }: { id?: string; rowActions?: { label: string; links: { label: string; href: string }[] } }) {
   const router = useRouter();
   const [preview, setPreview] = useState<{ cutoff: string; count: number } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -95,33 +95,32 @@ export function DeleteStaleOrders({ id, details = false, rowActions }: { id?: st
     });
   }
 
-  function remove() {
+  function cancel() {
     if (!preview || !preview.count) return;
     startTransition(async () => {
-      const result = await deleteStaleOrders({ id, ...preview });
+      const result = await cancelStaleOrders({ id, ...preview });
       if (result.errors) {
-        setFeedback(getFirstError(result.errors) ?? "Unable to delete stale orders.");
+        setFeedback(getFirstError(result.errors) ?? "Unable to cancel stale orders.");
         setPreview(null);
       } else if (result.success) {
         setPreview(null);
         setFeedback(result.message ?? null);
-        if (details) router.push("/admin/orders");
         router.refresh();
       }
     });
   }
 
   return <div className="space-y-2">
-    {rowActions ? <AdminRowActions {...rowActions} onDelete={open} disabled={pending} /> : <Button type="button" variant={id ? "outline" : "destructive"} disabled={pending} onClick={open}>
-      {pending && !preview ? "Checking..." : id ? "Delete stale order" : "Delete all stale pending orders"}
+    {rowActions ? <AdminRowActions {...rowActions} onCancelStale={open} disabled={pending} /> : <Button type="button" variant={id ? "outline" : "destructive"} disabled={pending} onClick={open}>
+      {pending && !preview ? "Checking..." : id ? "Cancel stale order" : "Cancel all stale pending orders"}
     </Button>}
     {feedback && <p role="status" className="text-sm">{feedback}</p>}
     <AlertDialog open={preview !== null} onOpenChange={(open) => { if (!open && !pending) setPreview(null); }}>
       <AlertDialogContent>
-        <AlertDialogTitle>Delete {preview?.count ?? 0} stale pending order(s)?</AlertDialogTitle>
-        <AlertDialogDescription>Only pending orders older than 24 hours with no payment records are eligible. Old payment links may still be paid; any late payment requires manual review and refund.</AlertDialogDescription>
+        <AlertDialogTitle>Cancel {preview?.count ?? 0} stale pending order(s)?</AlertDialogTitle>
+        <AlertDialogDescription>Only pending orders older than 24 hours with no payment records or unexpired stock holds are eligible. Orders stay in history, and any held stock is released. Late payments require manual review.</AlertDialogDescription>
         <div className="flex gap-2">
-          <Button type="button" variant="destructive" disabled={pending || !preview?.count} onClick={remove}>{pending ? "Deleting..." : "Delete"}</Button>
+          <Button type="button" variant="destructive" disabled={pending || !preview?.count} onClick={cancel}>{pending ? "Cancelling..." : "Cancel orders"}</Button>
           <AlertDialogClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</AlertDialogClose>
         </div>
       </AlertDialogContent>

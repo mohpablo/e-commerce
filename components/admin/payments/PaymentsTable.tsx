@@ -1,4 +1,5 @@
 import { AdminRowActions, PaymentStatusBadge } from "@/components/admin/AdminTable";
+import { PaymentReview } from "./PaymentReview";
 import { PaymentsLayout, PaymentsEmptyRow } from "./PaymentsLayout";
 import type { AdminPaymentsQuery } from "@/types/payment.type";
 import {
@@ -41,12 +42,19 @@ export function PaymentsTable({ data }: { data: Awaited<ReturnType<typeof getAdm
               <TableRow key={item.id}>
                 <TableCell data-label="Transaction" className="font-mono [overflow-wrap:anywhere]">
                   {item.paymobTransactionId}
+                  {item.paymobOrderId && <div className="text-xs text-muted-foreground">Paymob order {item.paymobOrderId}</div>}
                 </TableCell>
-                <TableCell data-label="Order" className="font-mono">#{item.orderId.slice(-8)}</TableCell>
-                <TableCell data-label="Customer">{item.order.shippingName}</TableCell>
+                <TableCell data-label="Order" className="font-mono">
+                  {item.orderId ? `#${item.orderId.slice(-8)}` : item.orderReference
+                    ? `#${item.orderReference.slice(-8)} (detached)` : "Unmatched"}
+                </TableCell>
+                <TableCell data-label="Customer">{item.order?.shippingName ?? "—"}</TableCell>
                 <TableCell data-label="Provider">Paymob</TableCell>
                 <TableCell data-label="Status">
-                  <PaymentStatusBadge status={item.status} />
+                  <div className="space-y-1">
+                    <PaymentStatusBadge status={item.status} />
+                    {item.reviewReason && <PaymentReview reason={item.reviewReason} details />}
+                  </div>
                 </TableCell>
                 <TableCell data-label="Method">
                   {[item.paymentMethod, item.cardSubType]
@@ -63,7 +71,7 @@ export function PaymentsTable({ data }: { data: Awaited<ReturnType<typeof getAdm
                 <TableCell data-label="Actions" className="text-right">
                   <AdminRowActions label={`payment ${item.id}`} links={[
                     { label: "View payment", href: `/admin/payments/${encodeURIComponent(item.id)}` },
-                    { label: "View order", href: `/admin/orders?orderId=${encodeURIComponent(item.orderId)}` },
+                    ...(item.orderId ? [{ label: "View order", href: `/admin/orders?orderId=${encodeURIComponent(item.orderId)}` }] : []),
                   ]} />
                 </TableCell>
               </TableRow>

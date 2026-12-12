@@ -63,8 +63,8 @@ export function AdminEmptyRow({ colSpan, title, description, children }: {
   </TableCell></TableRow>;
 }
 
-export function AdminRowActions({ label, links, onDelete, disabled }: {
-  label: string; links: { label: string; href: string }[]; onDelete?: () => void; disabled?: boolean;
+export function AdminRowActions({ label, links, onCancelStale, disabled }: {
+  label: string; links: { label: string; href: string }[]; onCancelStale?: () => void; disabled?: boolean;
 }) {
   return <DropdownMenu>
     <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={`Actions for ${label}`} disabled={disabled} />}>
@@ -72,7 +72,7 @@ export function AdminRowActions({ label, links, onDelete, disabled }: {
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       {links.map(({ href, label: text }) => <DropdownMenuItem key={href} render={<Link href={href} />}>{text}</DropdownMenuItem>)}
-      {onDelete && <DropdownMenuItem variant="destructive" onClick={onDelete}>Delete stale order</DropdownMenuItem>}
+      {onCancelStale && <DropdownMenuItem variant="destructive" onClick={onCancelStale}>Cancel stale order</DropdownMenuItem>}
     </DropdownMenuContent>
   </DropdownMenu>;
 }

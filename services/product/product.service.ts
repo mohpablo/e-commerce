@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/lib/generated/prisma/client";
 
+import { orderRepository } from "@/repositories/order.repository";
 import { productRepository } from "@/repositories/product.repository";
 import { deleteObject, getUploadUrl } from "@/lib/storage";
 import {
@@ -35,8 +36,10 @@ import {
 } from "./product.validation";
 
 export async function getNewestProducts(take = FEATURED_PRODUCTS_LIMIT) {
-  const products = await productRepository.findNewest(take);
-
+  let products = await productRepository.findNewest(take);
+  if ((await orderRepository.releaseExpiredReservations(products.map(({ id }) => id))).examined) {
+    products = await productRepository.findNewest(take);
+  }
   return Promise.all(products.map(serializeProductImages));
 }
 
@@ -59,13 +62,11 @@ export async function getProductsPage({
 }) {
   const productsPerPage = PRODUCTS_PER_PAGE;
 
-  const { items, total } = await productRepository.findPaginated({
-    page,
-    pageSize: productsPerPage,
-    sort,
-    q,
-    category,
-  });
+  const query = { page, pageSize: productsPerPage, sort, q, category };
+  let { items, total } = await productRepository.findPaginated(query);
+  if ((await orderRepository.releaseExpiredReservations(items.map(({ id }) => id))).examined) {
+    ({ items, total } = await productRepository.findPaginated(query));
+  }
 
   return {
     items: await Promise.all(items.map(serializeProductImages)),
@@ -75,6 +76,9 @@ export async function getProductsPage({
 }
 
 export async function getProductBySlug(slug: string) {
+  const match = await productRepository.findActiveIdBySlug(slug);
+  if (!match) return null;
+  await orderRepository.releaseExpiredReservations([match.id]);
   const product = await productRepository.findBySlug(slug);
 
   if (!product) {
@@ -211,18 +215,23 @@ export async function updateProduct(
     };
   }
 
-  await productRepository.update(productId, {
+  const updated = await productRepository.update(productId, data.stockVersion, {
     name,
     slug,
     description: data.description?.trim() || null,
     price: new Prisma.Decimal(data.price),
     stock: data.stock,
-    category: {
-      connect: {
-        id: data.categoryId,
-      },
-    },
+    categoryId: data.categoryId,
   });
+  if (updated.stockLimit) {
+    return { success: false, errors: { stock: ["Leave room in stock for units held by pending orders."] } };
+  }
+  if (!updated.count) {
+    return {
+      success: false,
+      errors: { _form: ["The product or its stock changed. Reload the page and review the current stock."] },
+    };
+  }
 
   const updatedProduct = await productRepository.findAdminById(productId);
 

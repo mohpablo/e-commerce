@@ -8,6 +8,11 @@ export const productArchiveSchema = z.object({
 
 export const updateProductSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
+  stockVersion: z
+    .string()
+    .regex(/^\d+$/, "Reload the product before saving.")
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(2_147_483_647)),
 
   name: z.string().trim().min(2, "Name is too short").max(120),
 
@@ -37,7 +42,7 @@ export const updateProductSchema = z.object({
     .trim()
     .min(1, "Stock is required")
     .transform(Number)
-    .pipe(z.number().int().min(0)),
+    .pipe(z.number().int().min(0).max(2_147_483_647)),
 
   categoryId: z.string().min(1, "Category is required"),
 });
@@ -127,7 +132,7 @@ export const createProductSchema = z.object({
     .trim()
     .min(1, "Stock is required")
     .transform(Number)
-    .pipe(z.number().int().min(0)),
+    .pipe(z.number().int().min(0).max(2_147_483_647)),
 
   categoryId: z.string().min(1, "Category is required"),
 });

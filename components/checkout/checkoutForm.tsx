@@ -39,9 +39,10 @@ type CheckoutFormProps = {
   delivery: ReactNode;
   summary: ReactNode;
   pricingFingerprint: string;
+  requestKey: string;
 };
 
-export default function CheckoutForm({ delivery, summary, pricingFingerprint }: CheckoutFormProps) {
+export default function CheckoutForm({ delivery, summary, pricingFingerprint, requestKey }: CheckoutFormProps) {
   const [state, formAction, isPending] = useActionState(checkoutAction, {});
   const [fields, setFields] = useState({ phone: "", city: "", address: "" });
   const errorNotice = useRef<HTMLDivElement>(null);
@@ -57,6 +58,7 @@ export default function CheckoutForm({ delivery, summary, pricingFingerprint }: 
       aria-busy={isPending}
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
     >
+      <input type="hidden" name="requestKey" value={requestKey} />
       <input type="hidden" name="pricingFingerprint" value={pricingFingerprint} />
       <div className="space-y-5">
         <Card className="gap-0 py-0">

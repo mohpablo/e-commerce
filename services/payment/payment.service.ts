@@ -1,5 +1,7 @@
 import "server-only";
 
+import { PAYMOB_INTENTION_TIMEOUT_MS } from "@/constants/reservation";
+
 import { requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
 import { adminTableResult } from "@/helpers/adminTable";
@@ -24,6 +26,7 @@ export async function CreateIntention(
 ): Promise<CreateIntentionResponse> {
   const response = await fetch(`${BASE_URL}/v1/intention/`, {
     method: "POST",
+    signal: AbortSignal.timeout(PAYMOB_INTENTION_TIMEOUT_MS),
     headers: {
       Authorization: `Token ${KEY}`,
       "Content-Type": "application/json",

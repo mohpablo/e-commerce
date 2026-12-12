@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { calculateCheckoutPricing, getCheckoutPricingFingerprint } from "@/helpers/checkoutPricing";
@@ -37,6 +38,7 @@ export default async function CheckoutPage() {
           </p>
         </header>
         <CheckoutForm
+          requestKey={randomUUID()}
           pricingFingerprint={getCheckoutPricingFingerprint(pricing)}
           delivery={<DeliveryMethodCard shippingInCents={pricing.shippingInCents} />}
           summary={<OrderSummary itemCount={cart.itemCount} pricing={pricing} />}

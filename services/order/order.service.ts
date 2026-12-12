@@ -1,6 +1,6 @@
 import { getValidationErrors } from "@/helpers/validation";
 import { ORDER_CHANGED_ERROR } from "@/helpers/errors";
-import { advanceOrderSchema, deleteStaleOrdersSchema, shippingOrderSchema } from "./order.validation";
+import { advanceOrderSchema, cancelStaleOrdersSchema, shippingOrderSchema } from "./order.validation";
 import type { ServiceResult } from "@/types/ServiceResult";
 import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
@@ -16,15 +16,17 @@ import { User } from "better-auth";
 import { CheckoutInput } from "../checkout/checkout.validation";
 import type { CheckoutPricing } from "@/helpers/checkoutPricing";
 import { PaymobTransactionObject } from "@/types/payment.type";
-import { OrderStatus } from "@/lib/generated/prisma/enums";
+import { OrderStatus, ReservationState } from "@/lib/generated/prisma/enums";
 import { OrderDashboardStats } from "@/types/order.type";
 
 export async function createOrder(
   user: User,
   checkoutData: CheckoutInput,
   pricing: CheckoutPricing,
+  reservationExpiresAt: Date,
+  attempt: { requestKey: string; fingerprint: string },
 ) {
-  return await orderRepository.createWithActiveProducts(
+  return orderRepository.beginCheckout(
     {
       userId: user.id,
       status: "PENDING",
@@ -42,11 +44,21 @@ export async function createOrder(
           productName: item.product.name,
           unitPrice: unitPriceInCents / 100,
           quantity: item.quantity,
+          checkoutCartItemId: item.id,
+          checkoutQuantity: item.quantity,
           subtotal: subtotalInCents / 100,
         })),
       },
     },
-    pricing.lines.map(({ item }) => item.product.id),
+    pricing.lines.map(({ item, unitPriceInCents }) => ({
+      productId: item.product.id,
+      quantity: item.quantity,
+      cartItemId: item.id,
+      unitPriceInCents,
+    })),
+    attempt.requestKey,
+    attempt.fingerprint,
+    reservationExpiresAt,
   );
 }
 
@@ -61,93 +73,75 @@ export function getUserOrders(userId: string) {
 export async function handlePaymobWebhook(
   transaction: PaymobTransactionObject,
 ): Promise<{ body: Record<string, string>; status: number }> {
+  if (!Number.isSafeInteger(transaction.id) || transaction.id <= 0) {
+    return { body: { status: "Invalid Paymob transaction ID" }, status: 400 };
+  }
+
+  const providerOrderId = typeof transaction.order === "object" && transaction.order !== null
+    ? transaction.order.id : undefined;
+  const paymobOrderId = typeof providerOrderId === "number" &&
+    Number.isSafeInteger(providerOrderId) && providerOrderId > 0 ? String(providerOrderId) : null;
   const paymobTransactionId = String(transaction.id);
-  const isSuccess = transaction.success;
-  const amountCents = transaction.amount_cents;
 
-  const providerOrder = typeof transaction.order === "object" && transaction.order !== null
-    ? transaction.order
-    : undefined;
-  const providerOrderId = providerOrder?.id;
-  const paymobOrderId = typeof providerOrderId === "number" && Number.isSafeInteger(providerOrderId) && providerOrderId > 0
-    ? String(providerOrderId)
-    : undefined;
-  // This reference is not in the HMAC and is useful only as a review hint.
-  const merchantOrderId = typeof providerOrder?.merchant_order_id === "string"
-    ? providerOrder.merchant_order_id
-    : undefined;
-  function logUnmatchedPayment(reason: string, localOrderId?: string) {
-    console.error("Paymob webhook requires manual review:", {
-      reason,
-      paymobTransactionId,
-      orderId: localOrderId,
-      paymobOrderId,
-      unverifiedMerchantOrderId: merchantOrderId,
-      amountCents,
-      currency: transaction.currency,
-    });
+  if ([
+    transaction.pending, transaction.success, transaction.is_refunded,
+    transaction.is_voided, transaction.is_auth, transaction.is_capture,
+  ].some((flag) => typeof flag !== "boolean")) {
+    return { body: { status: "Invalid Paymob payment status" }, status: 400 };
   }
 
-  if (!paymobOrderId) {
-    logUnmatchedPayment("Missing or invalid signed Paymob order ID");
-    return { body: { status: "Invalid Paymob order ID" }, status: 400 };
+  if (transaction.is_refunded === true) {
+    console.info("Paymob refund callback received; no order or stock change", { paymobTransactionId, paymobOrderId });
+    return { body: { status: "Refund acknowledged" }, status: 200 };
+  }
+  if (transaction.is_voided === true) {
+    console.info("Paymob void callback received; no order or stock change", { paymobTransactionId, paymobOrderId });
+    return { body: { status: "Void acknowledged" }, status: 200 };
+  }
+  if (transaction.pending) return { body: { status: "Payment pending" }, status: 202 };
+  if (transaction.success && transaction.is_auth === true && transaction.is_capture !== true) {
+    return { body: { status: "Authorization acknowledged; awaiting capture" }, status: 202 };
+  }
+  if (!Number.isSafeInteger(transaction.amount_cents) || transaction.amount_cents < 0 ||
+      transaction.amount_cents > 2_147_483_647 ||
+      typeof transaction.currency !== "string" || !/^[A-Z]{3}$/.test(transaction.currency)) {
+    return { body: { status: "Invalid Paymob amount or currency" }, status: 400 };
   }
 
-  const order = await orderRepository.findByPaymobOrderId(paymobOrderId);
-  if (!order) {
-    logUnmatchedPayment("Order not found");
-    return { body: { status: "Order not found" }, status: 404 };
-  }
-  if (order.status !== "PENDING") {
-    if (order.status === "CANCELLED" && isSuccess && !transaction.pending) {
-      logUnmatchedPayment("Successful payment for cancelled order", order.id);
-    }
-    return { body: { status: "Already processed" }, status: 200 };
-  }
-  if (transaction.pending) {
-    return { body: { status: "Payment pending" }, status: 202 };
-  }
-  if (!Number.isSafeInteger(amountCents) || amountCents !== order.total.mul(100).toNumber() || transaction.currency !== "EGP") {
+  const cardSubType = typeof transaction.source_data?.sub_type === "string"
+    ? transaction.source_data.sub_type.slice(0, 80) : undefined;
+  const cardType = typeof transaction.source_data?.type === "string"
+    ? transaction.source_data.type.slice(0, 80) : undefined;
+  const lastFour = typeof transaction.source_data?.pan === "string"
+    ? transaction.source_data.pan.match(/\d{4}$/)?.[0] : undefined;
+
+  // Only the signed provider order ID is trusted. Never attach a payment using merchant_order_id.
+  const outcome = await orderRepository.recordProviderPayment({
+    paymobTransactionId,
+    paymobOrderId,
+    amountCents: transaction.amount_cents,
+    currency: transaction.currency,
+    status: transaction.success ? "SUCCESS" : "FAILED",
+    ...(transaction.success ? {
+      paymentMethod: cardSubType || cardType || "Card",
+      cardSubType,
+      maskedPan: lastFour ? `•••• ${lastFour}` : undefined,
+    } : {}),
+  });
+
+  if (outcome === "MISMATCH") {
     return { body: { status: "Payment amount or currency does not match order" }, status: 400 };
   }
-
-  let updated: boolean;
-  if (isSuccess) {
-    updated = await orderRepository.updateStatusAndCreatePayment(order.id, "PROCESSING", {
-      paymobTransactionId,
-      paymobOrderId,
-      amountCents,
-      currency: transaction.currency || "EGP",
-      status: "SUCCESS",
-      paymentMethod:
-        transaction.source_data?.sub_type ||
-        transaction.source_data?.type ||
-        "Card",
-      cardSubType: transaction.source_data?.sub_type,
-      maskedPan: transaction.source_data?.pan,
-    });
-  } else {
-    updated = await orderRepository.updateStatusAndCreatePayment(order.id, "CANCELLED", {
-      paymobTransactionId,
-      paymobOrderId,
-      amountCents,
-      currency: transaction.currency || "EGP",
-      status: "FAILED",
-    });
+  if (outcome === "CONFLICT") {
+    return { body: { status: "Paymob transaction is linked to a different provider order" }, status: 409 };
   }
-
-  if (!updated) {
-    // The order may have been cancelled or deleted after the initial read.
-    try {
-      const current = await orderRepository.findById(order.id);
-      if (!current) logUnmatchedPayment("Order deleted while processing payment", order.id);
-      else if (current.status === "CANCELLED" && isSuccess && !transaction.pending) logUnmatchedPayment("Successful payment for cancelled order", order.id);
-    } catch (error) {
-      logUnmatchedPayment("Unable to check order after Paymob update", order.id);
-      console.error("Unable to check order after Paymob update:", error);
-    }
+  if (outcome === "UNKNOWN") {
+    return { body: { status: "Order not found" }, status: 404 };
   }
-  return { body: { status: updated ? "success" : "Already processed" }, status: 200 };
+  if (outcome === "RECORDED_FOR_REVIEW") {
+    return { body: { status: "Payment recorded for manual review" }, status: 200 };
+  }
+  return { body: { status: outcome === "APPLIED" ? "success" : "Already processed" }, status: 200 };
 }
 
 export async function getOrderDashboardStats(
@@ -213,15 +207,30 @@ export async function getOrderDashboardStats(
   };
 }
 
+function canCancelStaleOrder(order: {
+  status: OrderStatus;
+  reservationState: ReservationState;
+  reservationExpiresAt: Date | null;
+  createdAt: Date;
+  payments: readonly unknown[];
+}, now: number) {
+  return order.status === "PENDING" &&
+    order.createdAt.getTime() < now - DAY_IN_MS &&
+    order.payments.length === 0 &&
+    (order.reservationState === ReservationState.NONE ||
+      (order.reservationState === ReservationState.HELD &&
+        order.reservationExpiresAt !== null && order.reservationExpiresAt.getTime() <= now));
+}
+
 export async function getAdminOrders(query: AdminOrdersQuery) {
   await requireAdminPage();
   const { items, total } = await orderRepository.findAdminPage({
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  const cutoff = Date.now() - DAY_IN_MS;
+  const now = Date.now();
   return adminTableResult(
-    items.map((item) => ({ ...item, total: Number(item.total), canDeleteStale: item.status === "PENDING" && item.createdAt.getTime() < cutoff && item.payments.length === 0 })),
+    items.map((item) => ({ ...item, total: Number(item.total), canCancelStale: canCancelStaleOrder(item, now) })),
     total,
   );
 }
@@ -230,7 +239,7 @@ export async function getAdminOrders(query: AdminOrdersQuery) {
 export async function getAdminOrderById(id: string) {
   await requireAdminPage();
   const order = await orderRepository.findAdminById(id);
-  return order && { ...order, canDeleteStale: order.status === "PENDING" && order.createdAt.getTime() < Date.now() - DAY_IN_MS && order.payments.length === 0 };
+  return order && { ...order, canCancelStale: canCancelStaleOrder(order, Date.now()) };
 }
 
 export async function getAdminCustomerOrders(userId: string, requested: number) {
@@ -282,16 +291,16 @@ export async function getStaleOrdersPreview(id?: string): Promise<ServiceResult<
   return { success: true, data: { cutoff: cutoff.toISOString(), count } };
 }
 
-export async function deleteAdminStaleOrders(input: unknown): Promise<ServiceResult<{ count: number }>> {
+export async function cancelAdminStaleOrders(input: unknown): Promise<ServiceResult<{ count: number }>> {
   const auth = await authorizeAdmin();
   if (!auth.authorized) return { success: false, errors: auth.errors };
-  const parsed = deleteStaleOrdersSchema.safeParse(input);
+  const parsed = cancelStaleOrdersSchema.safeParse(input);
   if (!parsed.success) return { success: false, errors: getValidationErrors(parsed.error) };
   const { id, count } = parsed.data;
   if (id && count !== 1) return { success: false, errors: { _form: ["Invalid order count."] } };
   const cutoff = new Date(parsed.data.cutoff);
   if (cutoff.getTime() > Date.now() - DAY_IN_MS) return { success: false, errors: { _form: ["Invalid cutoff. Refresh the page and try again."] } };
-  const deleted = await orderRepository.deleteStaleOrders(cutoff, count, id);
-  if (!deleted) return { success: false, errors: { _form: ["Eligible orders changed. Refresh and confirm the new count."] } };
+  const cancelled = await orderRepository.cancelStaleOrders(cutoff, count, id);
+  if (!cancelled) return { success: false, errors: { _form: ["Eligible orders changed. Refresh and confirm the new count."] } };
   return { success: true, data: { count } };
 }

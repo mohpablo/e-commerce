@@ -16,7 +16,7 @@ export const shippingOrderSchema = checkoutSchema.extend({
   email: z.email("Enter a valid email address").max(254),
 });
 
-export const deleteStaleOrdersSchema = z.object({
+export const cancelStaleOrdersSchema = z.object({
   id: z.string().min(1).optional(),
   cutoff: z.iso.datetime(),
   count: z.number().int().positive().safe(),

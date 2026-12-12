@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { authorizeAdmin } from "@/lib/admin";
-import { advanceAdminOrder, deleteAdminStaleOrders, getStaleOrdersPreview, updateAdminOrderShipping } from "@/services/order/order.service";
+import { advanceAdminOrder, cancelAdminStaleOrders, getStaleOrdersPreview, updateAdminOrderShipping } from "@/services/order/order.service";
 import type { ValidationErrors } from "@/types/ServiceResult";
 
 export type OrderActionState = { success?: boolean; errors?: ValidationErrors; message?: string };
@@ -36,11 +36,11 @@ export async function previewStaleOrders(id?: string) {
   }
 }
 
-export async function deleteStaleOrders(input: { id?: string; cutoff: string; count: number }): Promise<OrderActionState> {
+export async function cancelStaleOrders(input: { id?: string; cutoff: string; count: number }): Promise<OrderActionState> {
   const auth = await authorizeAdmin();
   if (!auth.authorized) return { errors: auth.errors };
   try {
-    const result = await deleteAdminStaleOrders(input);
+    const result = await cancelAdminStaleOrders(input);
     if (!result.success) return { errors: result.errors };
     revalidatePath("/admin/orders");
     if (input.id) revalidatePath(`/admin/orders/${input.id}`);
@@ -48,10 +48,10 @@ export async function deleteStaleOrders(input: { id?: string; cutoff: string; co
     revalidatePath("/admin");
     revalidatePath("/orders");
     revalidatePath("/checkout/result");
-    return { success: true, message: `Deleted ${result.data?.count ?? 0} stale order(s).` };
+    return { success: true, message: `Cancelled ${result.data?.count ?? 0} stale order(s).` };
   } catch (error) {
-    console.error("Delete stale orders failed", error);
-    return { errors: { _form: ["Unable to delete stale orders. Please try again."] } };
+    console.error("Cancel stale orders failed", error);
+    return { errors: { _form: ["Unable to cancel stale orders. Please try again."] } };
   }
 }
 
