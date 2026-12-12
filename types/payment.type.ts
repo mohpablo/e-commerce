@@ -185,28 +185,7 @@ export type PaymobTransactionObject = {
   [key: string]: unknown;
 };
 
-export const hmacKeys = [
-  "amount_cents",
-  "created_at",
-  "currency",
-  "error_occured",
-  "has_parent_transaction",
-  "id",
-  "integration_id",
-  "is_3d_secure",
-  "is_auth",
-  "is_capture",
-  "is_refunded",
-  "is_standalone_payment",
-  "is_voided",
-  "order.id",
-  "owner",
-  "pending",
-  "source_data.pan",
-  "source_data.sub_type",
-  "source_data.type",
-  "success",
-] as const;
+export { hmacKeys } from "@/constants/paymob";
 
 export type DailyRevenue = {
   date: string;

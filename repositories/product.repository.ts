@@ -1,69 +1,29 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { LOW_STOCK_THRESHOLD } from "@/services/product/product.service";
+import {
+  LOW_STOCK_LIMIT,
+  LOW_STOCK_THRESHOLD,
+  activeProduct,
+  adminProductSortOrders,
+  productAdminInclude,
+  productCardInclude,
+  productDetailInclude,
+  productSortOrders,
+} from "@/constants/product";
+import { toTsQuery } from "@/helpers/search";
+
 import {
   FindAdminProductsParams,
   ProductImageInput,
   ProductImagePosition,
 } from "@/types/product.type";
 
-const sortOrders = {
-  newest: { createdAt: "desc" },
-  "price-asc": { price: "asc" },
-  "price-desc": { price: "desc" },
-  "name-asc": { name: "asc" },
-} as const;
-
-export const activeProduct = {
-  archivedAt: null,
-} satisfies Prisma.ProductWhereInput;
-
-export const productCardInclude = {
-  category: { select: { id: true, name: true, slug: true } },
-  images: {
-    orderBy: { position: "asc" as const },
-    take: 2,
-    select: { id: true, key: true, alt: true },
-  },
-} as const;
-
-export const productDetailInclude = {
-  category: { select: { id: true, name: true, slug: true } },
-  images: {
-    orderBy: { position: "asc" as const },
-    select: { id: true, key: true, alt: true, position: true },
-  },
-} as const;
-
-export const productAdminInclude = {
-  category: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-    },
-  },
-  images: {
-    orderBy: {
-      position: "asc",
-    },
-    take: 1,
-    select: {
-      id: true,
-      key: true,
-      alt: true,
-      position: true,
-    },
-  },
-} satisfies Prisma.ProductInclude;
-
-const toTsQuery = (q: string) =>
-  q
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => `${word}:*`)
-    .join(" & ");
+export {
+  activeProduct,
+  productAdminInclude,
+  productCardInclude,
+  productDetailInclude,
+} from "@/constants/product";
 
 export const productRepository = {
   async findNewest(take: number) {
@@ -100,29 +60,27 @@ export const productRepository = {
     const trimmedQ = q.trim();
     const tsQuery = trimmedQ ? toTsQuery(trimmedQ) : "";
 
-    const orderBy: Prisma.ProductOrderByWithRelationInput[] = tsQuery
-      ? [
-          {
-            _relevance: {
-              fields: [
-                "name",
-                "description",
-              ] satisfies Prisma.ProductOrderByRelevanceFieldEnum[],
-              search: tsQuery,
-              sort: "desc",
+    const selectedSort = Object.hasOwn(productSortOrders, sort)
+      ? productSortOrders[sort as keyof typeof productSortOrders]
+      : productSortOrders.newest;
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+      ...(tsQuery
+        ? [
+            {
+              _relevance: {
+                fields: [
+                  "name",
+                  "description",
+                ] satisfies Prisma.ProductOrderByRelevanceFieldEnum[],
+                search: tsQuery,
+                sort: "desc" as const,
+              },
             },
-          },
-          Object.hasOwn(sortOrders, sort)
-            ? sortOrders[sort as keyof typeof sortOrders]
-            : sortOrders.newest,
-          { id: "asc" },
-        ]
-      : [
-          Object.hasOwn(sortOrders, sort)
-            ? sortOrders[sort as keyof typeof sortOrders]
-            : sortOrders.newest,
-          { id: "asc" },
-        ];
+          ]
+        : []),
+      selectedSort,
+      { id: "asc" },
+    ];
 
     const where: Prisma.ProductWhereInput = {
       ...activeProduct,
@@ -165,7 +123,7 @@ export const productRepository = {
     });
   },
 
-  async getLowStock(threshold: number, take = 5) {
+  async getLowStock(threshold: number, take = LOW_STOCK_LIMIT) {
     const where: Prisma.ProductWhereInput = {
       stock: {
         lte: threshold,
@@ -240,15 +198,6 @@ export const productRepository = {
             : {}),
     };
 
-    const sortOrders = {
-      newest: { createdAt: "desc" },
-      oldest: { createdAt: "asc" },
-      "price-asc": { price: "asc" },
-      "price-desc": { price: "desc" },
-      "stock-asc": { stock: "asc" },
-      "stock-desc": { stock: "desc" },
-    } as const;
-
     const orderBy: Prisma.ProductOrderByWithRelationInput[] = tsQuery
       ? [
           {
@@ -261,10 +210,10 @@ export const productRepository = {
               sort: "desc",
             },
           },
-          sortOrders[sort],
+          adminProductSortOrders[sort],
           { id: "asc" },
         ]
-      : [sortOrders[sort], { id: "asc" }];
+      : [adminProductSortOrders[sort], { id: "asc" }];
 
     const [items, total] = await prisma.$transaction([
       prisma.product.findMany({

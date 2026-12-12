@@ -1,6 +1,6 @@
 "use server";
 
-import { paymentRepository } from "@/repositories/payment.repo";
+import { paymentRepository } from "@/repositories/payment.repository";
 import {
   CreateIntentionRequest,
   CreateIntentionResponse,

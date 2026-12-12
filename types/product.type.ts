@@ -3,7 +3,7 @@ import {
   productAdminInclude,
   productCardInclude,
   productDetailInclude,
-} from "@/repositories/product.repository";
+} from "@/constants/product";
 
 type WithImageUrls<T extends { images: Array<{ key: string }> }> = Omit<
   T,

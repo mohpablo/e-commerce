@@ -1,9 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { z } from "zod";
 
 import { productRepository } from "@/repositories/product.repository";
-import { deleteObject, getObjectUrl, getUploadUrl } from "@/lib/storage";
+import { deleteObject, getUploadUrl } from "@/lib/storage";
+import {
+  ADMIN_PRODUCTS_PER_PAGE,
+  FEATURED_PRODUCTS_LIMIT,
+  IMAGE_EXTENSIONS,
+  LOW_STOCK_LIMIT,
+  LOW_STOCK_THRESHOLD,
+  MAX_PRODUCT_IMAGES,
+  PRODUCTS_PER_PAGE,
+} from "@/constants/product";
+import { serializeAdminProduct, serializeProductImages } from "@/helpers/product";
+import { getValidationErrors } from "@/helpers/validation";
+
+export { LOW_STOCK_LIMIT, LOW_STOCK_THRESHOLD } from "@/constants/product";
 
 import {
   FindAdminProductsParams,
@@ -23,76 +35,13 @@ import {
   createProductSchema,
 } from "./product.validation";
 
-type ProductWithImageUrls<T extends { images: Array<{ key: string }> }> = Omit<
-  T,
-  "images"
-> & {
-  images: Array<
-    T["images"][number] & {
-      url: string;
-    }
-  >;
-};
-
-function getValidationErrors(error: z.ZodError): Record<string, string[]> {
-  const flattened = z.flattenError(error);
-
-  const errors = Object.fromEntries(
-    Object.entries(flattened.fieldErrors).filter(
-      ([, messages]) => Array.isArray(messages) && messages.length > 0,
-    ),
-  ) as Record<string, string[]>;
-
-  if (flattened.formErrors.length) {
-    errors._form = flattened.formErrors;
-  }
-
-  return errors;
-}
-
-async function serializeProductImages<
-  T extends { images: Array<{ key: string }> },
->(product: T): Promise<ProductWithImageUrls<T>> {
-  const images = await Promise.all(
-    product.images.map(async (image) => ({
-      ...image,
-      url: await getObjectUrl(image.key),
-    })),
-  );
-
-  return {
-    ...product,
-    images,
-  } as ProductWithImageUrls<T>;
-}
-
-async function serializeAdminProduct<
-  T extends {
-    price: Prisma.Decimal;
-    images: Array<{ key: string }>;
-  },
->(
-  product: T,
-): Promise<
-  Omit<ProductWithImageUrls<T>, "price"> & {
-    price: number;
-  }
-> {
-  const serialized = await serializeProductImages(product);
-
-  return {
-    ...serialized,
-    price: product.price.toNumber(),
-  };
-}
-
-export async function getNewestProducts(take = 4) {
+export async function getNewestProducts(take = FEATURED_PRODUCTS_LIMIT) {
   const products = await productRepository.findNewest(take);
 
   return Promise.all(products.map(serializeProductImages));
 }
 
-export async function getPopularProducts(take = 4) {
+export async function getPopularProducts(take = FEATURED_PRODUCTS_LIMIT) {
   const products = await productRepository.findPopular(take);
 
   return Promise.all(products.map(serializeProductImages));
@@ -109,7 +58,7 @@ export async function getProductsPage({
   q?: string;
   category?: string;
 }) {
-  const productsPerPage = 12;
+  const productsPerPage = PRODUCTS_PER_PAGE;
 
   const { items, total } = await productRepository.findPaginated({
     page,
@@ -136,9 +85,6 @@ export async function getProductBySlug(slug: string) {
   return serializeProductImages(product);
 }
 
-export const LOW_STOCK_THRESHOLD = 5;
-export const LOW_STOCK_LIMIT = 5;
-
 export async function getLowStockStats(): Promise<LowStockStats> {
   const { items, count } = await productRepository.getLowStock(
     LOW_STOCK_THRESHOLD,
@@ -160,7 +106,7 @@ export async function getAdminProducts({
   status,
   sort,
 }: Omit<FindAdminProductsParams, "pageSize">) {
-  const productsPerPage = 10;
+  const productsPerPage = ADMIN_PRODUCTS_PER_PAGE;
 
   const { items, total } = await productRepository.findAdminPaginated({
     page,
@@ -266,13 +212,6 @@ export async function updateProduct(
   };
 }
 
-const allowedImageTypes: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
-
 export async function createProductImageUploadUrl(
   productId: string,
   contentType: string,
@@ -302,7 +241,7 @@ export async function createProductImageUploadUrl(
     };
   }
 
-  const extension = allowedImageTypes[validation.data.contentType];
+  const extension = IMAGE_EXTENSIONS[validation.data.contentType];
 
   if (!extension) {
     return {
@@ -352,7 +291,7 @@ export async function addProductImages(
     };
   }
 
-  if (product.images.length + validation.data.images.length > 10) {
+  if (product.images.length + validation.data.images.length > MAX_PRODUCT_IMAGES) {
     return {
       success: false,
       errors: {

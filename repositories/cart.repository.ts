@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { activeProduct } from "./product.repository";
+import { activeProduct } from "@/constants/product";
 
 export const cartRepository = {
   async findOrCreateByUserId(userId: string) {

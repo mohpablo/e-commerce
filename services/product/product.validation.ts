@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGES } from "@/constants/product";
 
 export const updateProductSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
@@ -39,7 +40,7 @@ export const updateProductSchema = z.object({
 export const uploadProductImageSchema = z.object({
   productId: z.string().min(1),
 
-  contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/avif"]),
+  contentType: z.enum(ALLOWED_PRODUCT_IMAGE_TYPES),
 });
 
 export const addProductImagesSchema = z.object({
@@ -53,7 +54,7 @@ export const addProductImagesSchema = z.object({
       }),
     )
     .min(1)
-    .max(10),
+    .max(MAX_PRODUCT_IMAGES),
 });
 
 export const removeProductImageSchema = z.object({
@@ -71,7 +72,7 @@ export const reorderProductImagesSchema = z.object({
       }),
     )
     .min(1)
-    .max(10)
+    .max(MAX_PRODUCT_IMAGES)
     .superRefine((images, ctx) => {
       const ids = new Set(images.map((image) => image.id));
       const positions = new Set(images.map((image) => image.position));

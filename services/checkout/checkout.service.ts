@@ -1,3 +1,4 @@
+import { CHECKOUT_SHIPPING_COST, CHECKOUT_TAX_RATE } from "@/constants/checkout";
 import z from "zod";
 import { CheckoutInput, checkoutSchema } from "./checkout.validation";
 import { getCart } from "../cart/cart.service";
@@ -31,8 +32,8 @@ export async function checkout(
     };
   }
 
-  const tax = Number((cart.subtotal * 0.08).toFixed(2));
-  const shipping = 0;
+  const tax = Number((cart.subtotal * CHECKOUT_TAX_RATE).toFixed(2));
+  const shipping = CHECKOUT_SHIPPING_COST;
   const total = cart.subtotal + tax + shipping;
   const totalInCents = Math.round(total * 100);
 

@@ -1,3 +1,4 @@
+import { CHECKOUT_SHIPPING_COST, CHECKOUT_TAX_RATE } from "@/constants/checkout";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getCart } from "@/services/cart/cart.service";
@@ -16,8 +17,8 @@ export default async function CheckoutPage() {
   }
 
   const subtotal = cart.subtotal;
-  const tax = Number((subtotal * 0.08).toFixed(2));
-  const shipping = 0;
+  const tax = Number((subtotal * CHECKOUT_TAX_RATE).toFixed(2));
+  const shipping = CHECKOUT_SHIPPING_COST;
   const total = subtotal + tax + shipping;
 
   return (

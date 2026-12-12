@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { LOW_STOCK_THRESHOLD } from "@/constants/product";
 import { ProductAdminData } from "@/types/product.type";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useProducts } from "@/contexts/productsContext";
@@ -32,8 +33,6 @@ type ProductsTableProps = {
   total: number;
   totalPages: number;
 };
-
-const LOW_STOCK_THRESHOLD = 5;
 
 export function ProductsTable({
   products,

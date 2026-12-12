@@ -1,3 +1,8 @@
+import { DAY_IN_MS } from "@/constants/dashboard";
+import {
+  getPercentageChange,
+  getPreviousPeriodStart,
+} from "@/helpers/dashboard";
 import { orderRepository } from "@/repositories/order.repository";
 import { User } from "better-auth";
 import { CheckoutInput } from "../checkout/checkout.validation";
@@ -109,14 +114,9 @@ export async function getOrderDashboardStats(
   startDate: Date,
   endDate: Date,
 ): Promise<OrderDashboardStats> {
-  if (startDate >= endDate) {
-    throw new Error("Invalid date range");
-  }
+  const previousStart = getPreviousPeriodStart(startDate, endDate);
 
-  const duration = endDate.getTime() - startDate.getTime();
-  const previousStart = new Date(startDate.getTime() - duration);
-
-  const cutoffDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const cutoffDate = new Date(Date.now() - DAY_IN_MS);
 
   const [
     currentOrders,
@@ -142,16 +142,7 @@ export async function getOrderDashboardStats(
     orderRepository.getTopProducts(startDate, endDate),
   ]);
 
-  const percentageChange =
-    previousOrders === 0
-      ? currentOrders === 0
-        ? 0
-        : null
-      : Number(
-          (((currentOrders - previousOrders) / previousOrders) * 100).toFixed(
-            2,
-          ),
-        );
+  const percentageChange = getPercentageChange(currentOrders, previousOrders);
 
   const statusStats = Object.values(OrderStatus).map((status) => ({
     status,
