@@ -17,7 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DailyRevenue } from "@/types/payment.type";
-import { egpFormatter, formatChartDate, formatPrice } from "@/lib/format";
+import { formatChartDate, formatPrice } from "@/lib/format";
 
 const chartConfig = {
   revenue: {
@@ -40,7 +40,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
     <Card>
       <CardHeader>
         <CardTitle>Revenue Overview</CardTitle>
-        <CardDescription>Daily successful payment revenue</CardDescription>
+        <CardDescription>Daily successful payment revenue (EGP)</CardDescription>
       </CardHeader>
 
       <CardContent>
@@ -80,8 +80,8 @@ export function RevenueChart({ data }: RevenueChartProps) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              width={85}
-              tickFormatter={(value) => egpFormatter.format(Number(value))}
+              width={49}
+              tickFormatter={(value) => Number(value).toLocaleString("en-EG")}
             />
 
             <ChartTooltip
@@ -100,6 +100,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
               stroke="var(--color-revenue)"
               fill="url(#revenue-fill)"
               strokeWidth={2}
+              isAnimationActive={false}
             />
           </AreaChart>
         </ChartContainer>

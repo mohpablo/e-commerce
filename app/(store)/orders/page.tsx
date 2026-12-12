@@ -18,10 +18,10 @@ export default async function OrdersPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
+    <div className="studio-wrap studio-utility max-w-3xl">
       <div className="mb-8 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="studio-utility-title">
             Orders
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -40,6 +40,6 @@ export default async function OrdersPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

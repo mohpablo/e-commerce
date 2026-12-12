@@ -44,7 +44,8 @@ export default async function EditProductPage({
         </Link>
 
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <p className="admin-kicker mb-1">Inventory</p>
+          <h1 className="admin-title">
             Edit Product
           </h1>
 

@@ -36,8 +36,8 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Inventory</p>
-            <h1 className="text-3xl font-semibold tracking-tight">Products</h1>
+            <p className="admin-kicker mb-2">Inventory</p>
+            <h1 className="admin-title">Products</h1>
             <p className="text-sm text-muted-foreground">Manage your store products and inventory.</p>
           </div>
           <Link href="/admin/products/new" className={buttonVariants()}>

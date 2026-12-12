@@ -26,7 +26,7 @@ export default async function AdminPage() {
   );
 
   return (
-    <main className="flex flex-col gap-6 p-4 md:p-6 lg:p-8">
+    <div className="flex min-w-0 flex-col gap-6">
       <DashboardHeader startDate={startDate} endDate={endDate} />
 
       <OverviewCards
@@ -36,19 +36,19 @@ export default async function AdminPage() {
         customers={userStats}
       />
 
-      <section className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <section className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <RevenueChart data={paymentStats.dailyRevenue} />
 
         <OrdersByStatus data={orderStats.ordersByStatus} />
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-2">
+      <section className="grid min-w-0 gap-6 xl:grid-cols-2">
         <RecentOrders orders={orderStats.recentOrders} />
 
         <TopProducts products={orderStats.topProducts} />
       </section>
 
       <LowStockProducts stats={productStats} />
-    </main>
+    </div>
   );
 }

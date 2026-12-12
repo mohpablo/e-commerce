@@ -1,22 +1,23 @@
+import { CalendarDays } from "lucide-react";
+
 type DashboardHeaderProps = {
   startDate: Date;
   endDate: Date;
 };
 
 export function DashboardHeader({ startDate, endDate }: DashboardHeaderProps) {
-  return (
-    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Overview of your store&apos;s performance.
-        </p>
-      </div>
+  const dates = new Intl.DateTimeFormat("en-EG", { day: "numeric", month: "short", year: "numeric" });
 
-      <div className="text-sm text-muted-foreground">
-        {startDate.toLocaleDateString("en-EG")} –{" "}
-        {endDate.toLocaleDateString("en-EG")}
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-(--admin-panel-line) pb-5">
+      <div>
+        <p className="admin-kicker mb-2">Performance / Overview</p>
+        <h1 className="admin-title">Dashboard</h1>
+        <p className="mt-2 text-sm text-(--admin-subtle)">Sales, orders and inventory at a glance.</p>
       </div>
-    </div>
+      <div className="admin-period inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium">
+        <CalendarDays size={16} aria-hidden="true" /> {dates.formatRange(startDate, endDate)}
+      </div>
+    </header>
   );
 }

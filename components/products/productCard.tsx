@@ -1,76 +1,37 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-
-
-import { ProductCardData } from "@/types/product.type";
+import type { ProductCardData } from "@/types/product.type";
 import { ProductAddToCartButton } from "./productCardAddButton";
 import { ProductCardVisual } from "./productCardVisual";
 import { formatPrice } from "@/lib/format";
 
-type Props = {
-  product: ProductCardData;
-};
-
-export function ProductCard({ product }: Props) {
+export function ProductCard({ product }: { product: ProductCardData }) {
   const [primary, secondary] = product.images;
   const soldOut = product.stock === 0;
   const lowStock = product.stock > 0 && product.stock <= 5;
+  const href = `/products/${product.slug}`;
 
   return (
-    <article className="group/card flex min-w-0 flex-col">
-      <Link
-        href={`/products/${product.slug}`}
-        className="group/product-media relative block aspect-4/5 overflow-hidden rounded-3xl border border-border/70 bg-muted shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
+    <article className="flex min-w-0 flex-col">
+      <Link href={href} aria-label={`View ${product.name}`} className="studio-card-frame">
         {primary ? (
-          <ProductCardVisual
-            primary={primary}
-            secondary={secondary}
-            productName={product.name}
-            soldOut={soldOut}
-          />
+          <ProductCardVisual primary={primary} secondary={secondary} productName={product.name} soldOut={soldOut} />
         ) : (
-          <div className="flex size-full items-center justify-center bg-linear-to-br from-muted via-card to-accent/70 text-sm text-muted-foreground">
-            No image
-          </div>
+          <div className="grid size-full place-items-center text-sm">No image</div>
         )}
-
         {(soldOut || lowStock) && (
-          <Badge
-            variant="secondary"
-            className="absolute left-3 top-3 z-10 rounded-full border border-border/60 bg-background/90 shadow-sm backdrop-blur"
-          >
+          <span className="studio-mono absolute top-2 left-2 bg-(--studio-paper) px-2 py-1 text-(--studio-ink)">
             {soldOut ? "Sold out" : `Only ${product.stock} left`}
-          </Badge>
-        )}
-      </Link>
-
-      <div className="mt-3 flex flex-1 flex-col gap-1 rounded-2xl border border-border/60 bg-card/70 p-3 transition-colors duration-300 group-hover/card:bg-card/90">
-        <Link
-          href={`/categories/${product.category.slug}`}
-          className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-primary"
-        >
-          {product.category.name}
-        </Link>
-
-        <Link href={`/products/${product.slug}`}>
-          <h3 className="line-clamp-2 min-h-10 text-sm font-semibold tracking-tight sm:text-[15px]">
-            {product.name}
-          </h3>
-        </Link>
-
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-          <span className="truncate text-sm font-bold tabular-nums text-foreground sm:text-base">
-            {formatPrice(product.price.toNumber())}
           </span>
-
-          <ProductAddToCartButton
-            productId={product.id}
-            productName={product.name}
-            soldOut={soldOut}
-          />
-        </div>
+        )}
+        <span className="studio-card-index" aria-hidden="true"><ArrowUpRight size={16} /></span>
+      </Link>
+      <div className="studio-card-info">
+        <Link className="studio-mono" href={`/categories/${product.category.slug}`}>{product.category.name}</Link>
+        <Link href={href}><h3>{product.name}</h3></Link>
+        <p className="text-sm font-medium tabular-nums">{formatPrice(product.price.toNumber())}</p>
+        <ProductAddToCartButton productId={product.id} productName={product.name} soldOut={soldOut} />
       </div>
     </article>
   );

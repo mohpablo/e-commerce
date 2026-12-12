@@ -1,38 +1,15 @@
-import { Hero } from "@/components/store/hero/hero";
-import { ProductSection } from "@/components/store/productSection";
-import { PromoBanner } from "@/components/store/promoBanner";
-import Showcase from "@/components/store/Showcase";
-
-import {
-  getNewestProducts,
-  getPopularProducts,
-} from "@/services/product/product.service";
+import { StudioHome } from "@/components/store/studio-home";
+import { getCategories } from "@/services/category/category.service";
+import { getNewestProducts, getPopularProducts, getProductBySlug } from "@/services/product/product.service";
 
 export default async function Home() {
-  const [newest, popular] = await Promise.all([
+  const [newest, popular, headphones, speaker, categories] = await Promise.all([
     getNewestProducts(),
     getPopularProducts(),
+    getProductBySlug("studio-wireless-headphones"),
+    getProductBySlug("portable-bluetooth-speaker"),
+    getCategories(),
   ]);
 
-  return (
-    <>
-      <Hero products={newest} />
-      <Showcase products={newest} />
-      <ProductSection
-        title="New arrivals"
-        description="The latest additions to the store."
-        href="/products"
-        products={newest}
-      />
-      <PromoBanner />
-      <ProductSection
-        title="Popular right now"
-        description="What customers are ordering most."
-        href="/products"
-        cta="See all"
-        products={popular}
-        className="pb-20 pt-10"
-      />
-    </>
-  );
+  return <StudioHome {...{ newest, popular, headphones, speaker, categories }} />;
 }

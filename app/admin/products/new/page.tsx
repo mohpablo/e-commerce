@@ -26,7 +26,8 @@ export default async function NewProductPage() {
         </Link>
 
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <p className="admin-kicker mb-1">Inventory</p>
+          <h1 className="admin-title">
             Create Product
           </h1>
 

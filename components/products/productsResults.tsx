@@ -3,7 +3,6 @@ import { PackageSearch } from "lucide-react";
 import { ProductCard } from "./productCard";
 import { ProductsPagination } from "./productsPagination";
 import { redirect } from "next/navigation";
-import { RevealGroup, RevealItem } from "@/components/store/reveal";
 
 type Props = { page: number; sort?: string; q: string; category?: string };
 
@@ -48,16 +47,9 @@ export async function ProductsResults({ page, sort, q, category }: Props) {
         {q && ` for "${q}"`}
       </p>
 
-      <RevealGroup
-        key={`${page}-${sort ?? "newest"}-${q}-${category ?? "all"}`}
-        className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4"
-      >
-        {items.map((product) => (
-          <RevealItem key={product.id} className="min-w-0">
-            <ProductCard product={product} />
-          </RevealItem>
-        ))}
-      </RevealGroup>
+      <div className="studio-results-grid">
+        {items.map((product) => <ProductCard key={product.id} product={product} />)}
+      </div>
 
       <ProductsPagination
         page={page}

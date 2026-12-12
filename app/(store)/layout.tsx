@@ -3,7 +3,6 @@ import { Footer } from "@/components/common/footer";
 
 import { getCategories } from "@/services/category/category.service";
 import { getCartCount } from "@/services/cart/cart.service";
-import { StorefrontBackground } from "@/components/store/storefrontBackground";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function StoreLayout({
@@ -19,11 +18,10 @@ export default async function StoreLayout({
   ]);
 
   return (
-    <div className="relative isolate min-h-screen bg-background text-foreground">
-      <StorefrontBackground />
+    <div className="studio-store relative isolate min-h-screen bg-background text-foreground">
       <div className="relative z-10 flex min-h-screen flex-col">
         <Header categories={categories} cartCount={cartCount} user={user} />
-        <main className="flex-1">{children}</main>
+        <main className="studio-store-content flex-1">{children}</main>
         <Footer categories={categories} />
       </div>
     </div>

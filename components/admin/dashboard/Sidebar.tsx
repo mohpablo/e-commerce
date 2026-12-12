@@ -27,6 +27,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { AuthUser } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
@@ -97,6 +98,8 @@ type Props = {
 export default function Sidebar({ user }: Props) {
   const { signOut, error, pending } = useLogout();
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const closeMobileNav = () => { if (isMobile) setOpenMobile(false); };
 
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === href;
@@ -113,18 +116,18 @@ export default function Sidebar({ user }: Props) {
 
   return (
     <SidebarPrimitive collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b px-2 py-0">
+      <SidebarHeader className="admin-sidebar-brand h-16 justify-center border-b px-2 py-0">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/admin" />}>
+            <SidebarMenuButton size="lg" render={<Link href="/admin" />} onClick={closeMobileNav}>
               <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <Store className="size-4" />
               </div>
 
               <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-semibold">Store Admin</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  Management Panel
+                <span className="truncate font-semibold">store.</span>
+                <span className="truncate text-xs text-slate-300">
+                  Operations
                 </span>
               </div>
             </SidebarMenuButton>
@@ -141,8 +144,9 @@ export default function Sidebar({ user }: Props) {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      className="h-10"
+                      className="h-10 rounded-md data-active:bg-[#36446a] data-active:font-semibold"
                       render={<Link href={item.href} />}
+                      onClick={closeMobileNav}
                       isActive={isActive(item.href)}
                       tooltip={item.title}
                     >
@@ -180,7 +184,7 @@ export default function Sidebar({ user }: Props) {
               </Avatar>
               <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-semibold">{user.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-xs text-slate-300">
                   {user.email}
                 </span>
               </div>
@@ -190,7 +194,7 @@ export default function Sidebar({ user }: Props) {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Sign out"
-              className="text-muted-foreground hover:text-destructive"
+              className="text-slate-300 hover:text-rose-200"
               onClick={signOut}
               disabled={pending}
             >

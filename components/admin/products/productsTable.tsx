@@ -49,7 +49,7 @@ export function ProductsTable({
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground md:hidden">Scroll the table to see all columns.</p>
       <div
-        className="relative min-w-0 overflow-hidden rounded-xl border bg-card"
+        className="admin-table-panel relative min-w-0 overflow-hidden"
         aria-busy={isPending}
       >
         {isPending && (
@@ -68,7 +68,7 @@ export function ProductsTable({
           }`}
         >
           <Table aria-label="Product inventory">
-            <TableHeader className="bg-muted/65">
+            <TableHeader>
               <TableRow>
                 <TableHead className="min-w-52 px-4">Product</TableHead>
                 <TableHead>Category</TableHead>

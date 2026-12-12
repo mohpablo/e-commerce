@@ -13,12 +13,12 @@ export function Footer({ categories }: Props) {
     "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
   return (
-    <footer className="border-t bg-muted/30">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+    <footer className="studio-footer border-t">
+      <div className="studio-wrap py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <Link href="/" className="text-xl font-bold tracking-tight">
-              store.
+            <Link href="/" className="studio-wordmark">
+              <span>store<i>.</i></span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-6 text-muted-foreground">
               Thoughtfully selected products for everyday life.
@@ -55,10 +55,10 @@ export function Footer({ categories }: Props) {
           <div>
             <h3 className="text-sm font-semibold">Account</h3>
             <div className="mt-4 flex flex-col gap-3">
-              <Link href="/sign-in" className={link}>
+              <Link href="/login" className={link}>
                 Sign in
               </Link>
-              <Link href="/sign-up" className={link}>
+              <Link href="/signup" className={link}>
                 Create account
               </Link>
               <Link href="/orders" className={link}>

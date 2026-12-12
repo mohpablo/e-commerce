@@ -1,23 +1,15 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Asterisk, Search, ShoppingBag } from "lucide-react";
 import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-  navigationMenuTriggerStyle,
+  NavigationMenu, NavigationMenuContent, NavigationMenuItem,
+  NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-
+import { Button } from "@/components/ui/button";
 import { UserMenu } from "./user-menu";
 import { MobileNav } from "./mobile-nav";
-
-import { Category } from "@/types/category.type";
-import { AuthUser } from "@/lib/auth";
+import type { Category } from "@/types/category.type";
+import type { AuthUser } from "@/lib/auth";
 
 type Props = {
   categories: Category[];
@@ -26,83 +18,39 @@ type Props = {
 };
 
 export function Header({ categories, cartCount = 0, user }: Props) {
-  const isAdmin = user?.role === "ADMIN";
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3 lg:gap-6">
-          {/* Mobile menu sheet */}
+    <header className="studio-header sticky top-0 z-50 border-b">
+      <div className="studio-wrap grid h-16 grid-cols-[1fr_auto] items-center gap-2 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex min-w-0 items-center gap-2">
           <MobileNav categories={categories} user={user} />
-
-          {/* Store Brand Link */}
-          <Link href="/" className="shrink-0 text-xl font-bold tracking-tight">
-            store
+          <Link href="/" className="studio-wordmark" aria-label="Store home">
+            <Asterisk className="studio-brand-symbol" aria-hidden="true" /> <span>store<i>.</i></span>
           </Link>
-
-          {/* Desktop Navigation */}
-          <NavigationMenu className="hidden lg:flex">
-            <NavigationMenuList>
-              <NavigationMenuItem>
-                <NavigationMenuLink
-                  render={<Link href="/products" />}
-                  className={navigationMenuTriggerStyle()}
-                >
-                  Shop
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-
-              <NavigationMenuItem>
-                <NavigationMenuTrigger>Categories</NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-100 grid-cols-2 gap-1 p-2">
-                    {categories.map((c) => (
-                      <li key={c.id}>
-                        <NavigationMenuLink
-                          render={<Link href={`/categories/${c.slug}`} />}
-                        >
-                          {c.name}
-                        </NavigationMenuLink>
-                      </li>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-
-              {isAdmin && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink
-                    render={<Link href="/admin" />}
-                    className={navigationMenuTriggerStyle()}
-                  >
-                    Dashboard
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
-              )}
-            </NavigationMenuList>
-          </NavigationMenu>
         </div>
-
-        {/* Right actions */}
-        <div className="flex items-center gap-1">
+        <NavigationMenu className="hidden lg:flex" aria-label="Shop navigation">
+          <NavigationMenuList>
+            <NavigationMenuItem><NavigationMenuLink render={<Link href="/products" className="studio-nav-link" />}>The collection</NavigationMenuLink></NavigationMenuItem>
+            <NavigationMenuItem><NavigationMenuLink render={<Link href="/#the-edit" className="studio-nav-link" />}>Featured edit</NavigationMenuLink></NavigationMenuItem>
+            <NavigationMenuItem>
+              <NavigationMenuTrigger className="studio-nav-link bg-transparent">Categories</NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <ul className="grid w-90 grid-cols-2 gap-1 p-2">
+                  {categories.map((category) => (
+                    <li key={category.id}><NavigationMenuLink render={<Link href={`/categories/${category.slug}`} />}>{category.name}</NavigationMenuLink></li>
+                  ))}
+                </ul>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+            {user?.role === "ADMIN" && <NavigationMenuItem><NavigationMenuLink render={<Link href="/admin" className="studio-nav-link" />}>Admin</NavigationMenuLink></NavigationMenuItem>}
+          </NavigationMenuList>
+        </NavigationMenu>
+        <div className="studio-header-controls flex items-center justify-end gap-1">
+          <Link href="/products#catalog-search" aria-label="Search the collection" className="grid size-9 place-items-center hover:text-[#ddfb67]"><Search size={17} /></Link>
           <ThemeToggle />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative rounded-full"
-            render={<Link href="/cart" />}
-            nativeButton={false}
-          >
-            <ShoppingBag />
-            <span className="sr-only">Cart, {cartCount} items</span>
-            {cartCount > 0 && (
-              <Badge className="absolute -right-0.5 -top-0.5 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
-                {cartCount > 9 ? "9+" : cartCount}
-              </Badge>
-            )}
+          <Button variant="ghost" size="icon" className="relative" render={<Link href="/cart" />} nativeButton={false}>
+            <ShoppingBag size={17} /><span className="sr-only">Cart, {cartCount} items</span>
+            {cartCount > 0 && <span className="absolute top-0 right-0 min-w-4 bg-[#ddfb67] px-0.5 text-center text-[10px] text-[#17121d]">{cartCount > 9 ? "9+" : cartCount}</span>}
           </Button>
-
-          {/* User Account Menu */}
           <UserMenu user={user} />
         </div>
       </div>

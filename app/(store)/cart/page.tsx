@@ -16,25 +16,25 @@ export default async function CartPage() {
 
   if (cart.items.length === 0) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-4 py-24 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
+      <div className="studio-wrap studio-utility flex max-w-3xl flex-col items-center gap-4 text-center">
+        <h1 className="studio-utility-title">
           Your cart is empty
         </h1>
         <p className="text-muted-foreground">
           Looks like you haven&apos;t added anything yet.
         </p>
-        <Button className="rounded-full">
-          <Link href="/products">Browse products</Link>
+        <Button className="studio-buy rounded-none" render={<Link href="/products" />} nativeButton={false}>
+          Browse products
         </Button>
-      </main>
+      </div>
     );
   }
 
   const hasUnavailable = cart.items.some((i) => i.product.stock <= 0);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">
+    <div className="studio-wrap studio-utility max-w-6xl">
+      <h1 className="studio-utility-title mb-6">
         Your cart{" "}
         <span className="text-lg font-normal text-muted-foreground">
           ({cart.itemCount} {cart.itemCount === 1 ? "item" : "items"})
@@ -48,7 +48,7 @@ export default async function CartPage() {
           ))}
         </ul>
 
-        <aside className="h-fit space-y-4 rounded-2xl border p-6 lg:sticky lg:top-24">
+        <aside className="h-fit space-y-4 border p-6 lg:sticky lg:top-24">
           <h2 className="font-medium">Order summary</h2>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
@@ -61,16 +61,16 @@ export default async function CartPage() {
           </p>
 
           {hasUnavailable ? (
-            <Button className="h-12 w-full rounded-full" disabled>
+            <Button className="h-12 w-full rounded-none" disabled>
               Remove sold-out items to checkout
             </Button>
           ) : (
-            <Button className="h-12 w-full rounded-full">
-              <Link href="/checkout">Checkout</Link>
+            <Button className="studio-buy h-12 w-full rounded-none" render={<Link href="/checkout" />} nativeButton={false}>
+              Checkout
             </Button>
           )}
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

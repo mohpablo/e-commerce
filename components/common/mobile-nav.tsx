@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LogOut, Menu } from "lucide-react";
-import { User } from "better-auth/types";
+import type { AuthUser } from "@/lib/auth";
 import {
   Accordion,
   AccordionContent,
@@ -27,7 +27,7 @@ import { useLogout } from "@/hooks/useLogout";
 
 type Props = {
   categories: Category[];
-  user?: User | null;
+  user?: AuthUser | null;
 };
 
 
@@ -55,7 +55,7 @@ export function MobileNav({ categories, user }: Props) {
       <SheetContent side="left" className="w-75 flex flex-col">
         <SheetHeader>
           <SheetTitle className="text-xl font-bold tracking-tight">
-            store
+            store.
           </SheetTitle>
         </SheetHeader>
 
@@ -66,6 +66,13 @@ export function MobileNav({ categories, user }: Props) {
           >
             Shop all
           </SheetClose>
+
+          <SheetClose nativeButton={false} render={<Link href="/#the-edit" className={mobileLink} />}>
+            Featured edit
+          </SheetClose>
+          {user?.role === "ADMIN" && (
+            <SheetClose nativeButton={false} render={<Link href="/admin" className={mobileLink} />}>Admin</SheetClose>
+          )}
 
           <Accordion>
             <AccordionItem value="categories" className="border-b-0">

@@ -5,10 +5,10 @@ export function ProductsGridSkeleton({ count = 12 }: { count?: number }) {
     <div>
       <Skeleton className="mb-6 h-4 w-24" />
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+      <div className="studio-results-grid">
         {Array.from({ length: count }).map((_, i) => (
           <div key={i} className="space-y-3">
-            <Skeleton className="aspect-4/5 w-full rounded-2xl" />
+            <Skeleton className="aspect-4/4.6 w-full rounded-none" />
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-4 w-3/4" />
             <div className="flex items-center justify-between pt-1">

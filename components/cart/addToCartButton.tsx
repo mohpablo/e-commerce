@@ -34,7 +34,7 @@ export function AddToCartButton({ productId, productName, soldOut }: Props) {
       <Button
         type="submit"
         size="lg"
-        className="h-12 w-full rounded-full text-base"
+        className="studio-buy h-12 w-full rounded-none text-base"
         disabled={soldOut || pending}
         aria-label={soldOut ? "Sold out" : `Add ${productName} to cart`}
       >

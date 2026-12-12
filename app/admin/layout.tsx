@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import "./admin.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   SidebarProvider,
@@ -20,16 +23,21 @@ export default async function AdminLayout({
 
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      <SidebarProvider className="admin-workspace">
         <Sidebar user={user} />
 
         <SidebarInset>
-          <header className="flex h-14 items-center border-b px-4 ">
-            <SidebarTrigger />
-            <span className="ml-3 font-semibold">Admin Dashboard</span>
+          <header className="admin-topbar flex min-h-16 items-center justify-between gap-4 border-b px-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <SidebarTrigger />
+              <span className="truncate text-sm font-semibold">Store operations</span>
+            </div>
+            <Link href="/" className="inline-flex min-h-10 shrink-0 items-center gap-2 text-sm font-medium hover:underline">
+              View store <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
           </header>
 
-          <main className="flex-1 p-6">{children}</main>
+          <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 p-4 sm:p-6 xl:p-8">{children}</div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
