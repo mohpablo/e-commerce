@@ -15,8 +15,6 @@ import {
 import { serializeAdminProduct, serializeProductImages } from "@/helpers/product";
 import { getValidationErrors } from "@/helpers/validation";
 
-export { LOW_STOCK_LIMIT, LOW_STOCK_THRESHOLD } from "@/constants/product";
-
 import {
   FindAdminProductsParams,
   LowStockStats,

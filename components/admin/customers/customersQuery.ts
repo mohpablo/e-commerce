@@ -1,5 +1,5 @@
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import type { AdminCustomersQuery } from "@/types/user.type";
 const dateSorts = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }];
 export const customersConfig: { path: string; title: string; description: string; searchLabel: string; sorts: readonly { value: string; label: string }[]; statuses: readonly { value: string; label: string }[] } = {
     path: "/admin/customers",

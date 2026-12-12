@@ -132,15 +132,9 @@ export const createProductSchema = z.object({
   categoryId: z.string().min(1, "Category is required"),
 });
 
-export type CreateProductInput = z.infer<typeof createProductSchema>;
-
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 
-export type UploadProductImageInput = z.infer<typeof uploadProductImageSchema>;
-
 export type AddProductImagesInput = z.infer<typeof addProductImagesSchema>;
-
-export type RemoveProductImageInput = z.infer<typeof removeProductImageSchema>;
 
 export type ReorderProductImagesInput = z.infer<
   typeof reorderProductImagesSchema

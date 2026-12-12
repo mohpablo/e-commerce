@@ -1,2 +1,2 @@
-import { CategoriesSkeleton } from "@/components/admin/categories/CategoriesSkeleton";
-export default function Loading() { return <CategoriesSkeleton label="categories" />; }
+import { AdminListSkeleton } from "@/components/loading/page-skeletons";
+export default function Loading() { return <AdminListSkeleton label="categories" />; }

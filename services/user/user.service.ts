@@ -1,13 +1,14 @@
 import { requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import { adminTableResult } from "@/helpers/adminTable";
+import type { AdminCustomersQuery } from "@/types/user.type";
 import {
   getPercentageChange,
   getPreviousPeriodStart,
 } from "@/helpers/dashboard";
 import { paymentRepository } from "@/repositories/payment.repository";
 import { userRepository } from "@/repositories/user.repository";
-import { CustomerDashboardStats } from "@/types/user.types";
+import { CustomerDashboardStats } from "@/types/user.type";
 
 export async function getCustomerStats(
   startDate: Date,
@@ -39,14 +40,13 @@ export async function getAdminCustomers(query: AdminCustomersQuery) {
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
   const totals = await paymentRepository.getSuccessfulSpendByCustomers(items.map((item) => item.id));
-  return {
-    items: items.map((item) => ({
+  return adminTableResult(
+    items.map((item) => ({
       ...item,
       spending: totals.filter((entry) => entry.userId === item.id).map((entry) => ({ currency: entry.currency, amount: Number(entry.amountCents) / 100 })),
     })),
     total,
-    totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)),
-  };
+  );
 }
 
 

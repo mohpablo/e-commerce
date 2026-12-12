@@ -3,7 +3,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { CustomersFilters } from "./CustomersFilters";
 import { CustomersContent, CustomersPagination } from "./CustomersContent";
 import { customersConfig } from "./customersQuery";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import type { AdminCustomersQuery } from "@/types/user.type";
 
 export function CustomersLayout({
   query,

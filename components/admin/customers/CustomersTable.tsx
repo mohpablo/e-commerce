@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CustomersLayout, CustomersEmptyRow } from "./CustomersLayout";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import type { AdminCustomersQuery } from "@/types/user.type";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {

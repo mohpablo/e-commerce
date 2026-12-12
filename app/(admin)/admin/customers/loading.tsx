@@ -1,2 +1,2 @@
-import { CustomersSkeleton } from "@/components/admin/customers/CustomersSkeleton";
-export default function Loading() { return <CustomersSkeleton label="customers" />; }
+import { AdminListSkeleton } from "@/components/loading/page-skeletons";
+export default function Loading() { return <AdminListSkeleton label="customers" />; }

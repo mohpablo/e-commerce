@@ -21,7 +21,7 @@ import {
   inventoryStockOptions,
   parseInventoryQuery,
   type InventoryQuery,
-} from "@/components/admin/categories/categoryInventoryQuery";
+} from "@/components/admin/products/inventoryQuery";
 
 type CategoryProductsFiltersProps = {
   categories: { id: string; name: string }[];

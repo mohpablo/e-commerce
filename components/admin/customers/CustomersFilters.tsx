@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useCustomers } from "@/contexts/customersContext";
 import { customersConfig, customersHref } from "./customersQuery";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import type { AdminCustomersQuery } from "@/types/user.type";
 
 export function CustomersFilters({
   query,

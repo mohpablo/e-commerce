@@ -2,7 +2,7 @@
 import type { OrderDashboardStats } from "@/types/order.type";
 import type { PaymentDashboardStats } from "@/types/payment.type";
 import type { LowStockStats } from "@/types/product.type";
-import type { CustomerDashboardStats } from "@/types/user.types";
+import type { CustomerDashboardStats } from "@/types/user.type";
 
 import {
   Wallet,

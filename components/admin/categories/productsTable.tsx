@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { setProductArchivedAction } from "@/app/actions/product.action";
 import { getFirstError } from "@/helpers/errors";
-import type { InventoryQuery } from "@/components/admin/categories/categoryInventoryQuery";
+import type { InventoryQuery } from "@/components/admin/products/inventoryQuery";
 import {
   Table,
   TableBody,

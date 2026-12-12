@@ -13,7 +13,7 @@ export default async function CheckoutPage() {
   if (!user) redirect(`/login?callbackUrl=${encodeURIComponent("/checkout")}`);
 
   const cart = await getCart(user.id);
-  if (!cart || cart.items.length === 0) {
+  if (cart.items.length === 0) {
     redirect("/cart");
   }
 

@@ -4,6 +4,7 @@ import { categorySchema } from "./category.validation";
 import { getValidationErrors } from "@/helpers/validation";
 import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
 import type { AdminCategoriesQuery } from "@/types/category.type";
 import { categoryRepository } from "@/repositories/category.repository";
 
@@ -17,7 +18,7 @@ export async function getAdminCategories(query: AdminCategoriesQuery) {
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  return { items, total, totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)) };
+  return adminTableResult(items, total);
 }
 
 

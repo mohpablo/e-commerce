@@ -8,7 +8,7 @@ import { useActionState } from "react";
 import { LoaderCircle, ShoppingCart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { addToCartAction, CartActionState } from "@/app/actions/cart.actions";
+import { addToCartAction, CartActionState } from "@/app/actions/cart.action";
 
 type Props = {
   productId: string;

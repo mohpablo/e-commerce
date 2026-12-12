@@ -1,11 +1,7 @@
 import { OrderStatus, Prisma } from "@/lib/generated/prisma/client";
-import { PeriodComparison } from "./dashboard.types";
+import { PeriodComparison } from "./dashboard.type";
 
 export type CreateOrderData = Prisma.OrderUncheckedCreateInput;
-
-export type OrderWithItems = Prisma.OrderGetPayload<{
-  include: { items: true };
-}>;
 
 export type OrderStatusCount = {
   status: OrderStatus;

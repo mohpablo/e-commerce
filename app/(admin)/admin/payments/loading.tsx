@@ -1,2 +1,2 @@
-import { PaymentsSkeleton } from "@/components/admin/payments/PaymentsSkeleton";
-export default function Loading() { return <PaymentsSkeleton label="payments" />; }
+import { AdminListSkeleton } from "@/components/loading/page-skeletons";
+export default function Loading() { return <AdminListSkeleton label="payments" />; }

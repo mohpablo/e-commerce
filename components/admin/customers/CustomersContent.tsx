@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCustomers } from "@/contexts/customersContext";
 import { customersHref } from "./customersQuery";
-import type { AdminCustomersQuery } from "@/types/user.types";
+import type { AdminCustomersQuery } from "@/types/user.type";
 
 export function CustomersContent({ children }: { children: React.ReactNode }) {
   const { isPending } = useCustomers();

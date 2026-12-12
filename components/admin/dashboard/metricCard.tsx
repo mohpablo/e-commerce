@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import type { PeriodComparison } from "@/types/dashboard.types";
+import type { PeriodComparison } from "@/types/dashboard.type";
 
 type MetricCardProps = {
   title: string;

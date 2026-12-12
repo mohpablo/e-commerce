@@ -1,2 +1,2 @@
-import { OrdersSkeleton } from "@/components/admin/orders/OrdersSkeleton";
-export default function Loading() { return <OrdersSkeleton label="orders" />; }
+import { AdminListSkeleton } from "@/components/loading/page-skeletons";
+export default function Loading() { return <AdminListSkeleton label="orders" />; }

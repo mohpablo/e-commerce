@@ -3,6 +3,7 @@ import { advanceOrderSchema } from "./order.validation";
 import type { ServiceResult } from "@/types/ServiceResult";
 import { authorizeAdmin, requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
 import type { AdminOrdersQuery } from "@/types/order.type";
 import { DAY_IN_MS } from "@/constants/dashboard";
 import {
@@ -196,11 +197,10 @@ export async function getAdminOrders(query: AdminOrdersQuery) {
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  return {
-    items: items.map((item) => ({ ...item, total: Number(item.total) })),
+  return adminTableResult(
+    items.map((item) => ({ ...item, total: Number(item.total) })),
     total,
-    totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)),
-  };
+  );
 }
 
 

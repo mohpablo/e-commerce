@@ -2,7 +2,7 @@ import { escapeLikeSearch } from "@/helpers/search";
 import { UserRole } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import type { AdminCustomersRepositoryQuery } from "@/types/user.types";
+import type { AdminCustomersRepositoryQuery } from "@/types/user.type";
 
 export const userRepository = {
   findAdminCustomerById(id: string) {

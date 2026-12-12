@@ -1,7 +1,6 @@
 import type {
   AddProductImagesInput,
   ReorderProductImagesInput,
-  UpdateProductInput as ValidatedUpdateProductInput,
 } from "@/services/product/product.validation";
 import type { getAdminProductById } from "@/services/product/product.service";
 import { Prisma } from "@/lib/generated/prisma/client";
@@ -76,8 +75,6 @@ export type ProductImageInput = AddProductImagesInput["images"][number] & {
 };
 
 export type ProductImagePosition = ReorderProductImagesInput["images"][number];
-
-export type UpdateProductInput = Omit<ValidatedUpdateProductInput, "productId">;
 
 type AdminProduct = NonNullable<Awaited<ReturnType<typeof getAdminProductById>>>;
 

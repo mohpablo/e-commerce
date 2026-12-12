@@ -19,7 +19,5 @@ export const updateCartItemSchema = z.object({
 export const removeCartItemSchema = z.object({
   cartItemId: z.string().min(1, "Invalid cart item"),
 });
-
-export type AddToCartInput = z.infer<typeof addToCartSchema>;
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>;
 export type RemoveCartItemInput = z.infer<typeof removeCartItemSchema>;

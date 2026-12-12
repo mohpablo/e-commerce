@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { CategoryProductsFilters } from "@/components/admin/categories/productsFilters";
 import { CategoryProductsTable } from "@/components/admin/categories/productsTable";
-import { inventoryHref, parseInventoryQuery } from "@/components/admin/categories/categoryInventoryQuery";
+import { inventoryHref, parseInventoryQuery } from "@/components/admin/products/inventoryQuery";
 import { CategoryDetails } from "@/components/admin/categories/CategoryDetails";
 import { getAdminCategoryById } from "@/services/category/category.service";
 import { getAdminProducts } from "@/services/product/product.service";

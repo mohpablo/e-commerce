@@ -24,7 +24,7 @@ export async function checkout(
 
   const cart = await getCart(user.id);
 
-  if (!cart || cart.items.length === 0) {
+  if (cart.items.length === 0) {
     return {
       success: false,
       errors: {

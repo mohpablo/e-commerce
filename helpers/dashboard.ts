@@ -18,24 +18,3 @@ export function getPercentageChange(
 
   return Number((((current - previous) / previous) * 100).toFixed(2));
 }
-
-export function getDailyRevenueChart(
-  startDate: Date,
-  endDate: Date,
-  dailyRevenue: Array<{ date: string; revenue: number }>,
-): Array<{ date: string; revenue: number }> {
-  const revenueMap = new Map(
-    dailyRevenue.map((item) => [item.date, item.revenue]),
-  );
-  const chartData = [];
-  const date = new Date(startDate);
-  date.setUTCHours(0, 0, 0, 0);
-
-  while (date < endDate) {
-    const day = date.toISOString().split("T")[0];
-    chartData.push({ date: day, revenue: revenueMap.get(day) ?? 0 });
-    date.setUTCDate(date.getUTCDate() + 1);
-  }
-
-  return chartData;
-}

@@ -18,13 +18,6 @@ import {
   ProductImagePosition,
 } from "@/types/product.type";
 
-export {
-  activeProduct,
-  productAdminInclude,
-  productCardInclude,
-  productDetailInclude,
-} from "@/constants/product";
-
 export const productRepository = {
   async findNewest(take: number) {
     return prisma.product.findMany({
@@ -113,13 +106,6 @@ export const productRepository = {
     return prisma.product.findUnique({
       where: { slug, ...activeProduct },
       include: productDetailInclude,
-    });
-  },
-
-  async findStockById(id: string) {
-    return prisma.product.findUnique({
-      where: { id, ...activeProduct },
-      select: { id: true, name: true, stock: true },
     });
   },
 
@@ -268,18 +254,6 @@ export const productRepository = {
     return prisma.product.update({
       where: { id },
       data,
-    });
-  },
-
-  async countOrderItems(productId: string) {
-    return prisma.orderItem.count({
-      where: { productId },
-    });
-  },
-
-  async delete(id: string) {
-    return prisma.product.delete({
-      where: { id },
     });
   },
 

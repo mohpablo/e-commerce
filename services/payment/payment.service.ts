@@ -2,6 +2,7 @@ import "server-only";
 
 import { requireAdminPage } from "@/lib/admin";
 import { ADMIN_TABLE_PAGE_SIZE } from "@/constants/admin";
+import { adminTableResult } from "@/helpers/adminTable";
 import type { AdminPaymentsQuery } from "@/types/payment.type";
 
 import { paymentRepository } from "@/repositories/payment.repository";
@@ -120,7 +121,7 @@ export async function getAdminPayments(query: AdminPaymentsQuery) {
     ...query,
     pageSize: ADMIN_TABLE_PAGE_SIZE,
   });
-  return { items, total, totalPages: Math.max(1, Math.ceil(total / ADMIN_TABLE_PAGE_SIZE)) };
+  return adminTableResult(items, total);
 }
 
 

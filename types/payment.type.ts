@@ -1,4 +1,4 @@
-import { PeriodComparison } from "./dashboard.types";
+import { PeriodComparison } from "./dashboard.type";
 
 export type CreateIntentionRequest = {
   amount: number;
@@ -92,51 +92,6 @@ export type CreateIntentionResponse = {
   object: string;
 };
 
-export type PaymobRedirectCallbackParams = {
-  id: string;
-  pending: string;
-  amount_cents: string;
-  success: string;
-  is_auth: string;
-  is_capture: string;
-  is_standalone_payment: string;
-  is_voided: string;
-  is_refunded: string;
-  is_3d_secure: string;
-  integration_id: string;
-  profile_id: string;
-  has_parent_transaction: string;
-  order: string;
-  created_at: string;
-  currency: string;
-  merchant_commission: string;
-  accept_fees: string;
-  discount_details: string;
-  amount_cents_int: string;
-  is_void: string;
-  is_refund: string;
-  error_occured: string;
-  refunded_amount_cents: string;
-  refunded_amount_cents_int: string;
-  captured_amount: string;
-  captured_amount_int: string;
-  settlement_amount_cents_int: string;
-  accept_fees_cents_int: string;
-  vat_cents_int: string;
-  updated_at: string;
-  is_settled: string;
-  bill_balanced: string;
-  is_bill: string;
-  owner: string;
-  "data.message": string;
-  "source_data.type": string;
-  "source_data.pan": string;
-  "source_data.sub_type": string;
-  acq_response_code: string;
-  txn_response_code: string;
-  hmac: string;
-};
-
 export type PaymobWebhookPayload = {
   type: string;
   hmac: string;
@@ -184,8 +139,6 @@ export type PaymobTransactionObject = {
   };
   [key: string]: unknown;
 };
-
-export { hmacKeys } from "@/constants/paymob";
 
 export type DailyRevenue = {
   date: string;

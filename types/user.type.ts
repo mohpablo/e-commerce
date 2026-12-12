@@ -1,4 +1,4 @@
-import type { PeriodComparison } from "@/types/dashboard.types";
+import type { PeriodComparison } from "@/types/dashboard.type";
 
 export type CustomerDashboardStats = {
   customers: PeriodComparison;
