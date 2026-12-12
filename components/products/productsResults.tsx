@@ -20,9 +20,7 @@ export async function ProductsResults({ page, sort, q, category }: Props) {
       ...(sort !== undefined && { sort }),
     });
     if (q) params.set("q", q);
-    const pathname = category
-      ? `/categories/${encodeURIComponent(category)}`
-      : "/products";
+    const pathname = category ? `/categories/${encodeURIComponent(category)}` : "/products";
     redirect(`${pathname}?${params.toString()}`);
   }
 
@@ -30,9 +28,7 @@ export async function ProductsResults({ page, sort, q, category }: Props) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
         <PackageSearch className="size-10 text-muted-foreground" />
-        <h2 className="text-lg font-medium">
-          {q ? `No results for "${q}"` : "No products yet"}
-        </h2>
+        <h2 className="text-lg font-medium">{q ? `No results for "${q}"` : "No products yet"}</h2>
         <p className="text-sm text-muted-foreground">
           {q ? "Try a different search term." : "Check back soon."}
         </p>
@@ -47,16 +43,13 @@ export async function ProductsResults({ page, sort, q, category }: Props) {
         {q && ` for "${q}"`}
       </p>
 
-      <div className="studio-results-grid">
-        {items.map((product) => <ProductCard key={product.id} product={product} />)}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4 xl:gap-7">
+        {items.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
       </div>
 
-      <ProductsPagination
-        page={page}
-        totalPages={totalPages}
-        sort={sort}
-        q={q}
-      />
+      <ProductsPagination page={page} totalPages={totalPages} sort={sort} q={q} />
     </>
   );
 }

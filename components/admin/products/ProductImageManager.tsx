@@ -8,35 +8,23 @@ import type { ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  ImagePlus,
-  LoaderCircle,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-import {
-  removeProductImageAction,
-  reorderProductImagesAction,
-} from "@/app/actions/product.action";
+import { removeProductImageAction, reorderProductImagesAction } from "@/app/actions/product.action";
 
 import { MAX_PRODUCT_IMAGES } from "@/constants/product";
 
-
-
 import type { AdminProductEditData } from "@/types/product.type";
-import { productImageAccept, ProductImageUploadResult, uploadProductImages, validateProductImageSelection } from "./productImageUpload";
+import {
+  productImageAccept,
+  ProductImageUploadResult,
+  uploadProductImages,
+  validateProductImageSelection,
+} from "./productImageUpload";
 import { ProductImageUploadResults } from "./ProductImageUploadResults";
 
 type ProductImageManagerProps = {
@@ -110,10 +98,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
       const result = await removeProductImageAction(product.id, imageId);
 
       if (!result.success) {
-        throw new Error(
-          getFirstError(result.errors) ??
-            "Failed to remove image.",
-        );
+        throw new Error(getFirstError(result.errors) ?? "Failed to remove image.");
       }
 
       setFeedback({
@@ -125,8 +110,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
     } catch (error) {
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error ? error.message : "Failed to remove image.",
+        message: error instanceof Error ? error.message : "Failed to remove image.",
       });
     } finally {
       setIsBusy(false);
@@ -162,24 +146,17 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
     setFeedback(null);
 
     try {
-      const result = await reorderProductImagesAction(
-        product.id,
-        updatedImages,
-      );
+      const result = await reorderProductImagesAction(product.id, updatedImages);
 
       if (!result.success) {
-        throw new Error(
-          getFirstError(result.errors) ??
-            "Failed to reorder images.",
-        );
+        throw new Error(getFirstError(result.errors) ?? "Failed to reorder images.");
       }
 
       router.refresh();
     } catch (error) {
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error ? error.message : "Failed to reorder images.",
+        message: error instanceof Error ? error.message : "Failed to reorder images.",
       });
     } finally {
       setIsBusy(false);
@@ -197,9 +174,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
           <div>
             <CardTitle>Product Images</CardTitle>
 
-            <CardDescription className="mt-1">
-              Manage your product gallery.
-            </CardDescription>
+            <CardDescription className="mt-1">Manage your product gallery.</CardDescription>
           </div>
 
           <span className="text-xs text-muted-foreground">
@@ -247,7 +222,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
             className={
               feedback.type === "error"
                 ? "rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
-                : "rounded-md border border-green-500/30 bg-green-500/5 p-3 text-xs text-green-700 dark:text-green-400"
+                : "rounded-md border border-success/30 bg-success/5 p-3 text-xs text-success"
             }
           >
             {feedback.message}
@@ -274,10 +249,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {images.map((image, index) => (
-              <div
-                key={image.id}
-                className="min-w-0 overflow-hidden rounded-lg border"
-              >
+              <div key={image.id} className="min-w-0 overflow-hidden rounded-lg border">
                 {/* Image Preview */}
                 <div className="relative aspect-square bg-muted">
                   <Image
@@ -297,9 +269,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
 
                 {/* Image Controls */}
                 <div className="flex items-center justify-between gap-1 p-2">
-                  <span className="truncate text-xs text-muted-foreground">
-                    Image {index + 1}
-                  </span>
+                  <span className="truncate text-xs text-muted-foreground">Image {index + 1}</span>
 
                   <div className="flex shrink-0 items-center">
                     <Button
@@ -343,8 +313,7 @@ export function ProductImageManager({ product }: ProductImageManagerProps) {
         )}
 
         <p className="text-xs text-muted-foreground">
-          The first image is used as the main product image. Use the arrows to
-          change the order.
+          The first image is used as the main product image. Use the arrows to change the order.
         </p>
       </CardContent>
     </Card>

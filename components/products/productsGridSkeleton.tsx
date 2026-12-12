@@ -1,21 +1,22 @@
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProductsGridSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div>
+    <div role="status" aria-label="Loading products">
       <Skeleton className="mb-6 h-4 w-24" />
 
-      <div className="studio-results-grid">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4 xl:gap-7">
         {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className="space-y-3">
-            <Skeleton className="aspect-4/4.6 w-full rounded-none" />
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-3/4" />
-            <div className="flex items-center justify-between pt-1">
+          <Card key={i} className="gap-3 pt-0">
+            <Skeleton className="aspect-[4/4.6] w-full" />
+            <Skeleton className="mx-3 h-3 w-16" />
+            <Skeleton className="mx-3 h-4 w-3/4" />
+            <div className="space-y-3 px-3">
               <Skeleton className="h-5 w-16" />
-              <Skeleton className="h-8 w-16 rounded-full" />
+              <Skeleton className="h-11 w-full" />
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

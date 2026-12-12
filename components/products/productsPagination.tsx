@@ -29,25 +29,10 @@ function getPageNumbers(currentPage: number, totalPages: number) {
   }
 
   if (currentPage >= totalPages - 2) {
-    return [
-      1,
-      "...",
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ];
+    return [1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
   }
 
-  return [
-    1,
-    "...",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "...",
-    totalPages,
-  ];
+  return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
 }
 
 export function ProductsPagination({ page, totalPages, sort, q }: Props) {
@@ -67,10 +52,7 @@ export function ProductsPagination({ page, totalPages, sort, q }: Props) {
     return `${pathname}?${params.toString()}`;
   };
 
-  const handleNavigate = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    p: number,
-  ) => {
+  const handleNavigate = (e: React.MouseEvent<HTMLAnchorElement>, p: number) => {
     e.preventDefault();
     router.push(createHref(p), { scroll: false });
   };
@@ -79,7 +61,7 @@ export function ProductsPagination({ page, totalPages, sort, q }: Props) {
 
   return (
     <Pagination className="mt-12">
-      <PaginationContent>
+      <PaginationContent className="flex-wrap justify-center">
         <PaginationItem>
           {page > 1 ? (
             <PaginationPrevious

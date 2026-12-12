@@ -1,17 +1,12 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ChevronLeft,
-  ChevronRight,
-  LoaderCircle,
-  Package,
-  Pencil,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, Package, Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -47,9 +42,11 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground md:hidden">Scroll the table to see all columns.</p>
+      <p className="text-xs text-muted-foreground md:hidden">
+        Scroll the table to see all columns.
+      </p>
       <div
-        className="admin-table-panel relative min-w-0 overflow-hidden"
+        className="rounded-xl border bg-card [&_thead]:bg-muted [&_td]:py-3 relative min-w-0 overflow-hidden"
         aria-busy={isPending}
       >
         {isPending && (
@@ -58,15 +55,14 @@ export function ProductsTable({
             aria-live="polite"
           >
             <span className="sr-only">Updating inventory results</span>
-            <LoaderCircle className="size-6 motion-safe:animate-spin text-muted-foreground" aria-hidden="true" />
+            <LoaderCircle
+              className="size-6 motion-safe:animate-spin text-muted-foreground"
+              aria-hidden="true"
+            />
           </div>
         )}
 
-        <div
-          className={`overflow-x-auto transition-opacity ${
-            isPending ? "opacity-50" : "opacity-100"
-          }`}
-        >
+        <div className={cn("overflow-x-auto transition-opacity", isPending && "opacity-50")}>
           <Table aria-label="Product inventory">
             <TableHeader>
               <TableRow>
@@ -102,19 +98,20 @@ export function ProductsTable({
                         </div>
 
                         <div className="min-w-0">
-                          <Link href={`/admin/products/${product.id}/edit`} className="font-semibold underline-offset-4 hover:underline">{product.name}</Link>
-                          <p className="truncate text-sm text-muted-foreground">
-                            {product.slug}
-                          </p>
+                          <Link
+                            href={`/admin/products/${product.id}/edit`}
+                            className="font-semibold underline-offset-4 hover:underline"
+                          >
+                            {product.name}
+                          </Link>
+                          <p className="truncate text-sm text-muted-foreground">{product.slug}</p>
                         </div>
                       </div>
                     </TableCell>
 
                     {/* Category */}
                     <TableCell>
-                      <span className="text-sm">
-                        {product.category?.name ?? "Uncategorized"}
-                      </span>
+                      <span className="text-sm">{product.category?.name ?? "Uncategorized"}</span>
                     </TableCell>
 
                     {/* Price */}
@@ -127,17 +124,11 @@ export function ProductsTable({
                       {product.stock <= 0 ? (
                         <Badge variant="destructive">Out of stock</Badge>
                       ) : product.stock <= LOW_STOCK_THRESHOLD ? (
-                        <Badge
-                          variant="outline"
-                          className="border-amber-500/50 text-amber-800 dark:text-amber-300"
-                        >
+                        <Badge variant="outline" className="border-highlight/50 text-foreground">
                           Low stock ({product.stock})
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="outline"
-                          className="border-green-500/50 text-success"
-                        >
+                        <Badge variant="outline" className="border-success/50 text-success">
                           {product.stock} in stock
                         </Badge>
                       )}
@@ -148,10 +139,7 @@ export function ProductsTable({
                       {product.archivedAt ? (
                         <Badge variant="secondary">Archived</Badge>
                       ) : (
-                        <Badge
-                          variant="outline"
-                          className="border-green-500/50 text-success"
-                        >
+                        <Badge variant="outline" className="border-success/50 text-success">
                           Active
                         </Badge>
                       )}
@@ -179,14 +167,13 @@ export function ProductsTable({
                 ))
               ) : (
                 <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-32 text-center text-muted-foreground"
-                  >
+                  <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Package className="size-8 opacity-40" />
                       <p className="font-medium text-foreground">No products found</p>
-                      <p className="whitespace-normal text-sm">Try another search or reset the filters.</p>
+                      <p className="whitespace-normal text-sm">
+                        Try another search or reset the filters.
+                      </p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -207,31 +194,27 @@ export function ProductsTable({
             Page {page} of {Math.max(totalPages, 1)}
           </span>
 
-          <button
+          <Button
             type="button"
             disabled={!previousHref || isPending}
             onClick={() => previousHref && navigate(previousHref)}
-            className={buttonVariants({
-              variant: "outline",
-              size: "icon",
-            })}
+            variant="outline"
+            size="icon"
             aria-label="Previous page"
           >
             <ChevronLeft className="size-4" />
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
             disabled={!nextHref || isPending}
             onClick={() => nextHref && navigate(nextHref)}
-            className={buttonVariants({
-              variant: "outline",
-              size: "icon",
-            })}
+            variant="outline"
+            size="icon"
             aria-label="Next page"
           >
             <ChevronRight className="size-4" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

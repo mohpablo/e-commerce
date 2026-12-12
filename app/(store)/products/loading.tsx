@@ -1,18 +1,13 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import { ProductsGridSkeleton } from "@/components/products/productsGridSkeleton";
 
 export default function Loading() {
   return (
-    <main className="container mx-auto px-4 py-10">
-      <div className="flex items-end justify-between">
-        <Skeleton className="h-9 w-48" />
-        <Skeleton className="h-9 w-50" />
-      </div>
-
-      <Separator className="my-6" />
-
+    <div className="mx-auto w-[92%] max-w-[1370px] space-y-6 py-10">
+      <Skeleton className="h-12 w-1/2" />
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-11 w-full sm:max-w-sm" />
       <ProductsGridSkeleton />
-    </main>
+    </div>
   );
 }

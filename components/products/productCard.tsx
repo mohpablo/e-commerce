@@ -1,8 +1,10 @@
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import type { ProductCardData } from "@/types/product.type";
-import { ProductAddToCartButton } from "./productCardAddButton";
+import { AddToCartButton } from "@/components/cart/addToCartButton";
 import { ProductCardVisual } from "./productCardVisual";
 import { formatPrice } from "@/lib/format";
 
@@ -13,26 +15,58 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const href = `/products/${product.slug}`;
 
   return (
-    <article className="flex min-w-0 flex-col">
-      <Link href={href} aria-label={`View ${product.name}`} className="studio-card-frame">
-        {primary ? (
-          <ProductCardVisual primary={primary} secondary={secondary} productName={product.name} soldOut={soldOut} />
-        ) : (
-          <div className="grid size-full place-items-center text-sm">No image</div>
-        )}
-        {(soldOut || lowStock) && (
-          <span className="studio-mono absolute top-2 left-2 bg-(--studio-paper) px-2 py-1 text-(--studio-ink)">
-            {soldOut ? "Sold out" : `Only ${product.stock} left`}
+    <article className="min-w-0">
+      <Card className="h-full gap-0 py-0">
+        <Link
+          href={href}
+          aria-label={`View ${product.name}`}
+          className="group relative block aspect-[4/4.6] overflow-hidden rounded-t-xl bg-muted focus-visible:ring-inset"
+        >
+          {primary ? (
+            <ProductCardVisual
+              primary={primary}
+              secondary={secondary}
+              productName={product.name}
+              soldOut={soldOut}
+            />
+          ) : (
+            <div className="grid size-full place-items-center text-sm">No image</div>
+          )}
+          {(soldOut || lowStock) && (
+            <Badge variant="secondary" className="absolute top-2 left-2">
+              {soldOut ? "Sold out" : `Only ${product.stock} left`}
+            </Badge>
+          )}
+          <span
+            className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-background text-foreground"
+            aria-hidden="true"
+          >
+            <ArrowUpRight size={16} />
           </span>
-        )}
-        <span className="studio-card-index" aria-hidden="true"><ArrowUpRight size={16} /></span>
-      </Link>
-      <div className="studio-card-info">
-        <Link className="studio-mono" href={`/categories/${product.category.slug}`}>{product.category.name}</Link>
-        <Link href={href}><h3>{product.name}</h3></Link>
-        <p className="text-sm font-medium tabular-nums">{formatPrice(product.price.toNumber())}</p>
-        <ProductAddToCartButton productId={product.id} productName={product.name} soldOut={soldOut} />
-      </div>
+        </Link>
+        <div className="flex flex-1 flex-col items-start gap-2 p-3 sm:p-4">
+          <Link
+            className="max-w-full text-muted-foreground hover:underline [overflow-wrap:anywhere] font-mono text-[0.6875rem] font-medium uppercase tracking-widest"
+            href={`/categories/${product.category.slug}`}
+          >
+            {product.category.name}
+          </Link>
+          <Link className="max-w-full hover:underline" href={href}>
+            <h3 className="text-base font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-lg">
+              {product.name}
+            </h3>
+          </Link>
+          <p className="text-sm font-medium tabular-nums">
+            {formatPrice(product.price.toNumber())}
+          </p>
+          <AddToCartButton
+            compact
+            productId={product.id}
+            productName={product.name}
+            soldOut={soldOut}
+          />
+        </div>
+      </Card>
     </article>
   );
 }

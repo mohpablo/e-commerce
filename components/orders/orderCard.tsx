@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/card";
 import type { getUserOrders } from "@/services/order/order.service";
 import { formatPrice } from "@/lib/format";
-import { OrderStatusAccent, OrderStatusBadge} from "./orderStatusBadge";
-
+import { OrderStatusAccent, OrderStatusBadge } from "./orderStatusBadge";
 
 type UserOrder = Awaited<ReturnType<typeof getUserOrders>>[number];
 
@@ -23,8 +22,8 @@ export function OrderCard({ order }: { order: UserOrder }) {
   const shippingCost = order.shippingCost.toNumber();
 
   return (
-    <Card className="overflow-hidden border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-4 border-b bg-muted/40 px-5 py-3">
+    <Card className="gap-0 py-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b bg-muted/40 px-5 py-3">
         <div className="flex items-center gap-3">
           <OrderStatusAccent status={order.status} />
           <div>
@@ -32,8 +31,8 @@ export function OrderCard({ order }: { order: UserOrder }) {
               #{order.id.slice(-8).toUpperCase()}
             </CardTitle>
             <CardDescription className="mt-0.5 text-xs">
-              {orderDateFormatter.format(order.createdAt)} ·{" "}
-              {order.items.length} {order.items.length === 1 ? "item" : "items"}
+              {orderDateFormatter.format(order.createdAt)} · {order.items.length}{" "}
+              {order.items.length === 1 ? "item" : "items"}
             </CardDescription>
           </div>
         </div>
@@ -50,9 +49,7 @@ export function OrderCard({ order }: { order: UserOrder }) {
                 className="flex items-center justify-between gap-4 bg-background px-4 py-3 text-sm odd:bg-muted/20"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium">
-                    {item.productName || "Item"}
-                  </p>
+                  <p className="truncate font-medium">{item.productName || "Item"}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                     {item.quantity} × {formatPrice(item.unitPrice.toNumber())}
                   </p>
@@ -80,26 +77,21 @@ export function OrderCard({ order }: { order: UserOrder }) {
             <dt>Shipping</dt>
             <dd className="tabular-nums">
               {shippingCost === 0 ? (
-                <span className="font-medium text-emerald-600">Free</span>
+                <span className="font-medium text-success">Free</span>
               ) : (
-                <span className="text-foreground">
-                  {formatPrice(shippingCost)}
-                </span>
+                <span className="text-foreground">{formatPrice(shippingCost)}</span>
               )}
             </dd>
           </div>
           <div className="flex justify-between border-t pt-2 font-semibold">
             <dt>Total</dt>
-            <dd className="tabular-nums">
-              {formatPrice(order.total.toNumber())}
-            </dd>
+            <dd className="tabular-nums">{formatPrice(order.total.toNumber())}</dd>
           </div>
         </dl>
       </CardContent>
 
       <CardFooter className="border-t bg-muted/20 px-5 py-2.5 text-xs text-muted-foreground">
-        Shipping to:{" "}
-        <span className="ml-1 font-medium text-foreground">{destination}</span>
+        Shipping to: <span className="ml-1 font-medium text-foreground">{destination}</span>
       </CardFooter>
     </Card>
   );

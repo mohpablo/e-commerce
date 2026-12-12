@@ -14,15 +14,10 @@ type EditProductPageProps = {
   }>;
 };
 
-export default async function EditProductPage({
-  params,
-}: EditProductPageProps) {
+export default async function EditProductPage({ params }: EditProductPageProps) {
   const { id } = await params;
 
-  const [product, categories] = await Promise.all([
-    getAdminProductById(id),
-    getCategories(),
-  ]);
+  const [product, categories] = await Promise.all([getAdminProductById(id), getCategories()]);
 
   if (!product) {
     notFound();
@@ -44,8 +39,10 @@ export default async function EditProductPage({
         </Link>
 
         <div className="min-w-0">
-          <p className="admin-kicker mb-1">Inventory</p>
-          <h1 className="admin-title">
+          <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-muted-foreground mb-1">
+            Inventory
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tighter text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">
             Edit Product
           </h1>
 

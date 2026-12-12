@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { SolidForm } from "@/components/originkit/ui/morph-solid";
@@ -26,13 +27,16 @@ export function SolidStage({
     if (!form || !stage.current) return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduced(preference.matches);
-    const observer = new IntersectionObserver(([entry]) => {
-      // Keep the context once loaded; the renderer pauses its own loop off screen.
-      if (entry.isIntersecting) {
-        setNear(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: "120px" });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Keep the context once loaded; the renderer pauses its own loop off screen.
+        if (entry.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px" },
+    );
     sync();
     preference.addEventListener("change", sync);
     observer.observe(stage.current);
@@ -43,13 +47,20 @@ export function SolidStage({
   }, [form]);
 
   return (
-    <div className="studio-stage" ref={stage}>
-      <div className="studio-stage-fallback">{children}</div>
+    <div className="group/stage absolute inset-0" ref={stage}>
+      <div className="absolute inset-0 overflow-hidden motion-safe:transition-opacity motion-safe:duration-300 group-has-[[data-ready=true]]/stage:opacity-0">
+        {children}
+      </div>
       {form && near && !reduced && !still && <MorphSolid form={form} name={name} hero={hero} />}
       {form && near && !reduced && (
-        <button type="button" className="studio-photo-toggle" onClick={() => setStill((value) => !value)}>
+        <Button
+          variant="outline"
+          type="button"
+          className="absolute top-[12%] right-[7%] z-2 min-h-11 text-xs dark:bg-card"
+          onClick={() => setStill((value) => !value)}
+        >
           {still ? "Show 3D study" : "Show still image"}
-        </button>
+        </Button>
       )}
     </div>
   );

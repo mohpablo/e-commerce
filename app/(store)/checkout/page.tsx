@@ -10,8 +10,7 @@ import OrderSummary from "@/components/checkout/orderSummary";
 
 export default async function CheckoutPage() {
   const user = await getCurrentUser();
-  if (!user)
-    redirect(`/login?callbackUrl=${encodeURIComponent("/checkout")}`);
+  if (!user) redirect(`/login?callbackUrl=${encodeURIComponent("/checkout")}`);
 
   const cart = await getCart(user.id);
   if (!cart || cart.items.length === 0) {
@@ -22,13 +21,20 @@ export default async function CheckoutPage() {
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="studio-wrap studio-utility max-w-6xl">
+      <div className="mx-auto w-[92%] py-10 md:py-16 max-w-6xl">
         <header className="mb-6 border-b pb-5">
-          <Link href="/cart" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="size-4" aria-hidden="true" /> Back to cart
           </Link>
-          <h1 className="studio-utility-title mt-3">Checkout</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Enter your delivery details and review your order before payment.</p>
+          <h1 className="text-4xl font-semibold tracking-tighter text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl mt-3">
+            Checkout
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Enter your delivery details and review your order before payment.
+          </p>
         </header>
         <CheckoutForm
           pricingFingerprint={getCheckoutPricingFingerprint(pricing)}

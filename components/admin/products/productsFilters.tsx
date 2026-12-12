@@ -1,5 +1,13 @@
 "use client";
 
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,8 +43,19 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
   const appliedFiltersHref = inventoryHref({ ...query, page: 1 });
   const hasFilters = draft !== query.q || appliedFiltersHref !== defaultHref;
   const fields = [
-    { key: "categoryId", label: "Category", options: [{ value: "", label: "All categories" }, ...categories.map(({ id, name }) => ({ value: id, label: name }))] },
-    { key: "stock", label: "Stock", options: [{ value: "", label: "All stock" }, ...inventoryStockOptions] },
+    {
+      key: "categoryId",
+      label: "Category",
+      options: [
+        { value: "", label: "All categories" },
+        ...categories.map(({ id, name }) => ({ value: id, label: name })),
+      ],
+    },
+    {
+      key: "stock",
+      label: "Stock",
+      options: [{ value: "", label: "All stock" }, ...inventoryStockOptions],
+    },
     { key: "status", label: "Status", options: inventoryStatusOptions },
     { key: "sort", label: "Sort by", options: inventorySortOptions },
   ] as const;
@@ -56,7 +75,10 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
           }}
         >
           <div className="relative min-w-0 flex-1">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               type="search"
               aria-label="Search inventory"
@@ -67,7 +89,9 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
               className="pl-9"
             />
           </div>
-          <Button type="submit" disabled={isPending || draft.trim() === query.q}>Search</Button>
+          <Button type="submit" disabled={isPending || draft.trim() === query.q}>
+            Search
+          </Button>
         </form>
 
         <Button
@@ -84,22 +108,36 @@ export function ProductsFilters({ categories, query }: ProductsFiltersProps) {
         </Button>
       </div>
 
-      <fieldset aria-label="Inventory filters" disabled={isPending} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <fieldset
+        aria-label="Inventory filters"
+        disabled={isPending}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {fields.map(({ key, label, options }) => (
           <div key={key} className="min-w-0 space-y-2">
-            <label htmlFor={key} className="text-sm font-medium">{label}</label>
-            <select
-              id={key}
+            <Label htmlFor={key}>{label}</Label>
+            <Select<string>
+              items={[...options]}
+              disabled={isPending}
               value={query[key]}
-              onChange={(event) => {
-                const next = parseInventoryQuery({ ...query, [key]: event.target.value, page: undefined });
+              onValueChange={(value) => {
+                if (value === null) return;
+                const next = parseInventoryQuery({ ...query, [key]: value, page: undefined });
                 const href = inventoryHref(next);
                 if (href !== appliedFiltersHref) navigate(href);
               }}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
-              {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
+              <SelectTrigger className="w-full" id={key}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         ))}
       </fieldset>

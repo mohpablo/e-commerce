@@ -26,13 +26,11 @@ export function MetricCard({
   const isPositive = change !== null && change !== undefined && change >= 0;
 
   return (
-    <Card className={featured ? "admin-featured-metric" : undefined}>
+    <Card className={featured ? "bg-accent ring-ring/30" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
 
-        <div className="admin-metric-icon rounded-md p-2">
+        <div className="bg-secondary text-secondary-foreground rounded-md p-2">
           <Icon className="size-4" />
         </div>
       </CardHeader>
@@ -44,29 +42,21 @@ export function MetricCard({
           {comparison && change != null ? (
             <>
               {isPositive ? (
-                <ArrowUpRight className="size-3.5 text-emerald-600" />
+                <ArrowUpRight className="size-3.5 text-success" />
               ) : (
-                <ArrowDownRight className="size-3.5 text-rose-600" />
+                <ArrowDownRight className="size-3.5 text-destructive" />
               )}
 
               <span
-                className={
-                  isPositive
-                    ? "font-medium text-emerald-600"
-                    : "font-medium text-rose-600"
-                }
+                className={isPositive ? "font-medium text-success" : "font-medium text-destructive"}
               >
                 {Math.abs(change)}%
               </span>
 
-              <span className="text-muted-foreground">
-                compared to previous period
-              </span>
+              <span className="text-muted-foreground">compared to previous period</span>
             </>
           ) : comparison ? (
-            <span className="text-muted-foreground">
-              No previous-period baseline
-            </span>
+            <span className="text-muted-foreground">No previous-period baseline</span>
           ) : (
             <span className="text-muted-foreground">{description}</span>
           )}

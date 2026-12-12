@@ -8,21 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 import {
   Select,
@@ -49,10 +37,7 @@ type EditProductFormProps = {
 const initialState: ProductActionState = {};
 
 export function EditProductForm({ product, categories }: EditProductFormProps) {
-  const [state, formAction, isPending] = useActionState(
-    updateProductAction,
-    initialState,
-  );
+  const [state, formAction, isPending] = useActionState(updateProductAction, initialState);
 
   const [categoryId, setCategoryId] = useState(product.categoryId);
 
@@ -88,9 +73,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
                     aria-invalid={!!state.errors?.name}
                   />
 
-                  {state.errors?.name && (
-                    <FieldError>{state.errors.name[0]}</FieldError>
-                  )}
+                  {state.errors?.name && <FieldError>{state.errors.name[0]}</FieldError>}
                 </Field>
 
                 {/* Slug */}
@@ -108,9 +91,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
 
                   <FieldDescription>Used in your product URL.</FieldDescription>
 
-                  {state.errors?.slug && (
-                    <FieldError>{state.errors.slug[0]}</FieldError>
-                  )}
+                  {state.errors?.slug && <FieldError>{state.errors.slug[0]}</FieldError>}
                 </Field>
               </div>
 
@@ -129,9 +110,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
                   aria-invalid={!!state.errors?.description}
                 />
 
-                <FieldDescription>
-                  Provide useful information about your product.
-                </FieldDescription>
+                <FieldDescription>Provide useful information about your product.</FieldDescription>
 
                 {state.errors?.description && (
                   <FieldError>{state.errors.description[0]}</FieldError>
@@ -171,9 +150,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
                   </SelectContent>
                 </Select>
 
-                {state.errors?.categoryId && (
-                  <FieldError>{state.errors.categoryId[0]}</FieldError>
-                )}
+                {state.errors?.categoryId && <FieldError>{state.errors.categoryId[0]}</FieldError>}
               </Field>
             </FieldGroup>
           </CardContent>
@@ -184,9 +161,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
           <CardHeader>
             <CardTitle>Pricing and Inventory</CardTitle>
 
-            <CardDescription>
-              Manage the product price and available stock.
-            </CardDescription>
+            <CardDescription>Manage the product price and available stock.</CardDescription>
           </CardHeader>
 
           <CardContent>
@@ -207,9 +182,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
                   aria-invalid={!!state.errors?.price}
                 />
 
-                {state.errors?.price && (
-                  <FieldError>{state.errors.price[0]}</FieldError>
-                )}
+                {state.errors?.price && <FieldError>{state.errors.price[0]}</FieldError>}
               </Field>
 
               {/* Stock */}
@@ -229,9 +202,7 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
 
                 <FieldDescription>Available inventory units.</FieldDescription>
 
-                {state.errors?.stock && (
-                  <FieldError>{state.errors.stock[0]}</FieldError>
-                )}
+                {state.errors?.stock && <FieldError>{state.errors.stock[0]}</FieldError>}
               </Field>
             </FieldGroup>
           </CardContent>
@@ -241,22 +212,18 @@ export function EditProductForm({ product, categories }: EditProductFormProps) {
         {state.success && state.message && (
           <div
             role="status"
-            className="rounded-lg border border-green-500/30 bg-green-500/5 px-4 py-3 text-sm text-green-700 dark:text-green-400"
+            className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-success"
           >
             {state.message}
           </div>
         )}
 
-        {(state.errors?._form ||
-          state.errors?.auth ||
-          state.errors?.productId) && (
+        {(state.errors?._form || state.errors?.auth || state.errors?.productId) && (
           <div
             role="alert"
             className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
           >
-            {state.errors._form?.[0] ??
-              state.errors.auth?.[0] ??
-              state.errors.productId?.[0]}
+            {state.errors._form?.[0] ?? state.errors.auth?.[0] ?? state.errors.productId?.[0]}
           </div>
         )}
 

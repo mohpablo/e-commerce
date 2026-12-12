@@ -5,11 +5,7 @@ import { getCategories } from "@/services/category/category.service";
 import { getCartCount } from "@/services/cart/cart.service";
 import { getCurrentUser } from "@/lib/session";
 
-export default async function StoreLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
 
   const [categories, cartCount] = await Promise.all([
@@ -18,10 +14,10 @@ export default async function StoreLayout({
   ]);
 
   return (
-    <div className="studio-store relative isolate min-h-screen bg-background text-foreground">
+    <div className="relative isolate min-h-screen bg-background text-foreground">
       <div className="relative z-10 flex min-h-screen flex-col">
         <Header categories={categories} cartCount={cartCount} user={user} />
-        <main className="studio-store-content flex-1">{children}</main>
+        <main className="flex-1">{children}</main>
         <Footer categories={categories} />
       </div>
     </div>

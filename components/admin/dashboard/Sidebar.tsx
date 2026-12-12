@@ -33,7 +33,6 @@ import { AuthUser } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
 import { useLogout } from "@/hooks/useLogout";
 
-
 type NavItem = {
   title: string;
   href: string;
@@ -99,7 +98,9 @@ export default function Sidebar({ user }: Props) {
   const { signOut, error, pending } = useLogout();
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
-  const closeMobileNav = () => { if (isMobile) setOpenMobile(false); };
+  const closeMobileNav = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === href;
@@ -116,7 +117,7 @@ export default function Sidebar({ user }: Props) {
 
   return (
     <SidebarPrimitive collapsible="icon">
-      <SidebarHeader className="admin-sidebar-brand h-16 justify-center border-b px-2 py-0">
+      <SidebarHeader className="border-sidebar-border h-16 justify-center border-b px-2 py-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/admin" />} onClick={closeMobileNav}>
@@ -126,9 +127,7 @@ export default function Sidebar({ user }: Props) {
 
               <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-semibold">store.</span>
-                <span className="truncate text-xs text-slate-300">
-                  Operations
-                </span>
+                <span className="truncate text-xs text-muted-foreground">Operations</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -144,16 +143,14 @@ export default function Sidebar({ user }: Props) {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      className="h-10 rounded-md data-active:bg-[#36446a] data-active:font-semibold"
+                      className="h-10 rounded-md data-active:bg-sidebar-accent data-active:font-semibold"
                       render={<Link href={item.href} />}
                       onClick={closeMobileNav}
                       isActive={isActive(item.href)}
                       tooltip={item.title}
                     >
                       <item.icon />
-                      <span className="group-data-[collapsible=icon]:hidden">
-                        {item.title}
-                      </span>
+                      <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -169,24 +166,15 @@ export default function Sidebar({ user }: Props) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" className="cursor-default px-3 py-7">
               <Avatar className="size-8 shrink-0">
-                {user?.image && (
-                  <AvatarImage
-                    src={user.image}
-                    alt={user.name ?? "User avatar"}
-                  />
-                )}
+                {user?.image && <AvatarImage src={user.image} alt={user.name ?? "User avatar"} />}
                 <AvatarFallback>
-                  <span className="group-data-[collapsible=icon]:hidden">
-                    {initials}
-                  </span>
+                  <span className="group-data-[collapsible=icon]:hidden">{initials}</span>
                   <User className="hidden size-4 group-data-[collapsible=icon]:block" />
                 </AvatarFallback>
               </Avatar>
               <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-semibold">{user.name}</span>
-                <span className="truncate text-xs text-slate-300">
-                  {user.email}
-                </span>
+                <span className="truncate text-xs text-muted-foreground">{user.email}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -194,14 +182,12 @@ export default function Sidebar({ user }: Props) {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Sign out"
-              className="text-slate-300 hover:text-rose-200"
+              className="text-muted-foreground hover:text-destructive"
               onClick={signOut}
               disabled={pending}
             >
               <LogOut />
-              <span className="group-data-[collapsible=icon]:hidden">
-                Sign out
-              </span>
+              <span className="group-data-[collapsible=icon]:hidden">Sign out</span>
             </SidebarMenuButton>
             {error && (
               <p role="alert" className="px-2 text-sm text-destructive">

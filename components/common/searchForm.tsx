@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
@@ -20,9 +22,12 @@ export function SearchForm({ className }: Props) {
   const urlQuery = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(urlQuery);
 
-  useEffect(() => () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    },
+    [],
+  );
 
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   if (prevUrlQuery !== urlQuery) {
@@ -33,9 +38,7 @@ export function SearchForm({ className }: Props) {
   const handleSearch = (term: string) => {
     const params = new URLSearchParams(searchParams.toString());
     const targetPath =
-      pathname === "/products" || pathname.startsWith("/categories/")
-        ? pathname
-        : "/products";
+      pathname === "/products" || pathname.startsWith("/categories/") ? pathname : "/products";
 
     if (term.trim()) {
       params.set("q", term.trim());
@@ -68,14 +71,17 @@ export function SearchForm({ className }: Props) {
     <form
       role="search"
       aria-busy={isPending}
-      className={`w-full sm:max-w-sm ${className ?? ""}`}
+      className={cn("w-full sm:max-w-sm", className)}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(query);
       }}
     >
       <div className="relative">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
         <Input
           ref={inputRef}
           type="text"
@@ -87,10 +93,12 @@ export function SearchForm({ className }: Props) {
           className="h-11 rounded-xl bg-background pl-11 pr-11 dark:bg-background"
         />
         {query && (
-          <button
+          <Button
             type="button"
             aria-label="Clear search"
-            className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            variant="ghost"
+            size="icon-lg"
+            className="absolute right-1 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
             onClick={() => {
               setQuery("");
               onSubmit("");
@@ -98,7 +106,7 @@ export function SearchForm({ className }: Props) {
             }}
           >
             <X aria-hidden="true" className="size-4" />
-          </button>
+          </Button>
         )}
       </div>
     </form>

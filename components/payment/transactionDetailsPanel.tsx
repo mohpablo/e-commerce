@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PaymentResultStatus } from "./paymentStatusPanel";
 
-
 type DetailRow = {
   label: string;
   value: string;
@@ -45,8 +44,8 @@ export function TransactionDetailsPanel({
             <dd
               className={cn(
                 "max-w-[60%] truncate font-medium",
-                isStatus && status === "success" && "text-green-600",
-                isStatus && status === "pending" && "text-amber-600",
+                isStatus && status === "success" && "text-success",
+                isStatus && status === "pending" && "text-foreground",
                 isStatus && status === "failed" && "text-destructive",
               )}
             >
@@ -61,17 +60,13 @@ export function TransactionDetailsPanel({
           <Button
             nativeButton={false}
             render={<Link href="/checkout" />}
-            className="w-full"
+            className="min-h-11 w-full"
           >
             Try again
             <RefreshCcw className="size-4" />
           </Button>
         ) : (
-          <Button
-            nativeButton={false}
-            render={<Link href="/orders" />}
-            className="w-full"
-          >
+          <Button nativeButton={false} render={<Link href="/orders" />} className="min-h-11 w-full">
             View my orders
             <ArrowRight className="size-4" />
           </Button>
@@ -81,7 +76,7 @@ export function TransactionDetailsPanel({
           nativeButton={false}
           variant="outline"
           render={<Link href="/products" />}
-          className="w-full"
+          className="min-h-11 w-full"
         >
           <ShoppingBag className="size-4" />
           Continue shopping

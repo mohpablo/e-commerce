@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -8,7 +9,13 @@ import { ProductsGridSkeleton } from "@/components/products/productsGridSkeleton
 import type { Category } from "@/types/category.type";
 
 export function Catalog({
-  categories, category, title, description, page, sort, query,
+  categories,
+  category,
+  title,
+  description,
+  page,
+  sort,
+  query,
 }: {
   categories: Category[];
   category?: string;
@@ -19,24 +26,48 @@ export function Catalog({
   query: string;
 }) {
   return (
-    <div className="studio-catalog">
-      <header className="studio-catalog-head">
-        <div className="studio-wrap">
-          <p className="studio-mono studio-eyebrow"><span /> {category ? "The category edit" : "The store catalog"}</p>
-          <h1>{title}</h1>
-          <p>{description}</p>
+    <div>
+      <header className="border-b bg-muted py-10 md:py-16">
+        <div className="mx-auto w-[92%] max-w-[1370px]">
+          <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest mb-3 text-muted-foreground">
+            {category ? "The category edit" : "The store catalog"}
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tighter [overflow-wrap:anywhere] md:text-6xl">
+            {title}
+          </h1>
+          <p className="mt-4 max-w-lg text-muted-foreground">{description}</p>
         </div>
       </header>
-      <div className="studio-wrap studio-catalog-body">
-        <nav className="studio-category-nav" aria-label="Shop by category">
-          <Link href="/products" aria-current={category ? undefined : "page"}>All products</Link>
+      <div className="mx-auto w-[92%] max-w-[1370px] pt-6 pb-16">
+        <nav className="flex flex-wrap gap-2 border-b pb-5" aria-label="Shop by category">
+          <Link
+            className={buttonVariants({
+              variant: category ? "outline" : "default",
+              className: "min-h-10",
+            })}
+            href="/products"
+            aria-current={category ? undefined : "page"}
+          >
+            All products
+          </Link>
           {categories.map((item) => (
-            <Link key={item.id} href={`/categories/${item.slug}`} aria-current={item.slug === category ? "page" : undefined}>
+            <Link
+              className={buttonVariants({
+                variant: item.slug === category ? "default" : "outline",
+                className: "min-h-10 h-auto whitespace-normal [overflow-wrap:anywhere] max-w-full",
+              })}
+              key={item.id}
+              href={`/categories/${item.slug}`}
+              aria-current={item.slug === category ? "page" : undefined}
+            >
               {item.name}
             </Link>
           ))}
         </nav>
-        <div id="catalog-search" className="studio-catalog-toolbar">
+        <div
+          id="catalog-search"
+          className="flex scroll-mt-20 flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center"
+        >
           <Suspense fallback={<div className="h-11 w-full bg-muted sm:max-w-sm" />}>
             <SearchForm />
           </Suspense>
@@ -50,7 +81,10 @@ export function Catalog({
           )}
         </div>
         <section aria-label="Product results" className="min-w-0">
-          <Suspense key={`${category ?? "all"}-${page}-${sort}-${query}`} fallback={<ProductsGridSkeleton />}>
+          <Suspense
+            key={`${category ?? "all"}-${page}-${sort}-${query}`}
+            fallback={<ProductsGridSkeleton />}
+          >
             <ProductsResults page={page} sort={sort} q={query} category={category} />
           </Suspense>
         </section>

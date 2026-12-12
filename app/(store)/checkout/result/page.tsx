@@ -3,7 +3,6 @@ import { TransactionDetailsPanel } from "@/components/payment/transactionDetails
 import { Card, CardContent } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
 import type { PaymobRedirectCallbackParams } from "@/types/payment.type";
-;
 
 type PageProps = {
   searchParams: Promise<PaymobRedirectCallbackParams>;
@@ -13,11 +12,7 @@ export default async function ResultPage({ searchParams }: PageProps) {
   const params = await searchParams;
 
   const status: PaymentResultStatus =
-    params.success === "true"
-      ? "success"
-      : params.pending === "true"
-        ? "pending"
-        : "failed";
+    params.success === "true" ? "success" : params.pending === "true" ? "pending" : "failed";
 
   const amount = Number(params.amount_cents);
   const formattedAmount =

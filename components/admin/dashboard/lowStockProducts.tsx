@@ -2,13 +2,7 @@ import { AlertTriangle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import {
   Table,
@@ -19,8 +13,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LowStockStats } from "@/types/product.type";
-
-
 
 type LowStockProductsProps = {
   stats: LowStockStats;
@@ -60,9 +52,7 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
               <TableBody>
                 {stats.products.map((product) => (
                   <TableRow key={product.id}>
-                    <TableCell className="font-medium">
-                      {product.name}
-                    </TableCell>
+                    <TableCell className="font-medium">{product.name}</TableCell>
 
                     <TableCell>{product.stock}</TableCell>
 
@@ -71,8 +61,8 @@ export function LowStockProducts({ stats }: LowStockProductsProps) {
                         variant="outline"
                         className={
                           product.stock === 0
-                            ? "border-rose-500/30 bg-rose-500/10 text-rose-700"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-700"
+                            ? "border-destructive/30 bg-destructive/10 text-destructive"
+                            : "border-highlight/30 bg-highlight/10 text-foreground"
                         }
                       >
                         {product.stock === 0 ? "Out of stock" : "Low stock"}

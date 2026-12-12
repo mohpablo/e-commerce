@@ -24,12 +24,10 @@ import {
 import { Category } from "@/types/category.type";
 import { useLogout } from "@/hooks/useLogout";
 
-
 type Props = {
   categories: Category[];
   user?: AuthUser | null;
 };
-
 
 const mobileLink =
   "flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted";
@@ -40,23 +38,15 @@ export function MobileNav({ categories, user }: Props) {
   return (
     <Sheet>
       <SheetTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full lg:hidden"
-          />
-        }
+        render={<Button variant="ghost" size="icon" className="rounded-full lg:hidden" />}
       >
         <Menu />
         <span className="sr-only">Open menu</span>
       </SheetTrigger>
 
-      <SheetContent side="left" className="w-75 flex flex-col">
+      <SheetContent side="left" className="w-75 flex flex-col overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-xl font-bold tracking-tight">
-            store.
-          </SheetTitle>
+          <SheetTitle className="text-xl font-bold tracking-tight">store.</SheetTitle>
         </SheetHeader>
 
         <nav className="flex flex-col gap-1 px-4">
@@ -67,11 +57,16 @@ export function MobileNav({ categories, user }: Props) {
             Shop all
           </SheetClose>
 
-          <SheetClose nativeButton={false} render={<Link href="/#the-edit" className={mobileLink} />}>
+          <SheetClose
+            nativeButton={false}
+            render={<Link href="/#the-edit" className={mobileLink} />}
+          >
             Featured edit
           </SheetClose>
           {user?.role === "ADMIN" && (
-            <SheetClose nativeButton={false} render={<Link href="/admin" className={mobileLink} />}>Admin</SheetClose>
+            <SheetClose nativeButton={false} render={<Link href="/admin" className={mobileLink} />}>
+              Admin
+            </SheetClose>
           )}
 
           <Accordion>
@@ -105,30 +100,28 @@ export function MobileNav({ categories, user }: Props) {
             <div className="flex flex-col gap-3 w-full">
               <div className="flex items-center gap-3 px-2">
                 <Avatar className="size-8">
-                  {user.image && (
-                    <AvatarImage src={user.image} alt={user.name} />
-                  )}
+                  {user.image && <AvatarImage src={user.image} alt={user.name} />}
                   <AvatarFallback>{initial}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col min-w-0 text-left">
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {user.name}
-                  </span>
-                  <span className="text-xs text-muted-foreground truncate">
-                    {user.email}
-                  </span>
+                  <span className="text-sm font-medium text-foreground truncate">{user.name}</span>
+                  <span className="text-xs text-muted-foreground truncate">{user.email}</span>
                 </div>
               </div>
               <Button
-                variant="outline"
-                className="w-full justify-center rounded-full text-destructive hover:text-destructive"
+                variant="destructive"
+                className="min-h-11 w-full"
                 onClick={signOut}
                 disabled={pending}
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 Sign out
               </Button>
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
             </div>
           ) : (
             <>
@@ -138,7 +131,7 @@ export function MobileNav({ categories, user }: Props) {
                   <Link
                     href="/signup"
                     className={buttonVariants({
-                      className: "w-full rounded-full",
+                      className: "min-h-11 w-full",
                     })}
                   />
                 }
@@ -152,7 +145,7 @@ export function MobileNav({ categories, user }: Props) {
                     href="/login"
                     className={buttonVariants({
                       variant: "outline",
-                      className: "w-full rounded-full",
+                      className: "min-h-11 w-full",
                     })}
                   />
                 }

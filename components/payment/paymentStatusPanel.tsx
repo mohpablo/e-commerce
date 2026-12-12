@@ -11,8 +11,7 @@ const statusCopy: Record<
 > = {
   success: {
     title: "Payment Successful!",
-    description:
-      "Your payment has been completed successfully. Thank you for your purchase!",
+    description: "Your payment has been completed successfully. Thank you for your purchase!",
     badgeLabel: "Payment completed",
   },
   pending: {
@@ -29,11 +28,7 @@ const statusCopy: Record<
   },
 };
 
-export function PaymentStatusPanel({
-  status,
-}: {
-  status: PaymentResultStatus;
-}) {
+export function PaymentStatusPanel({ status }: { status: PaymentResultStatus }) {
   const copy = statusCopy[status];
 
   return (
@@ -41,27 +36,21 @@ export function PaymentStatusPanel({
       <div
         className={cn(
           "mb-4 flex size-16 items-center justify-center rounded-full",
-          status === "success" && "bg-green-500/10",
-          status === "pending" && "bg-amber-500/10",
+          status === "success" && "bg-success/10",
+          status === "pending" && "bg-highlight/10",
           status === "failed" && "bg-destructive/10",
         )}
       >
-        {status === "success" && (
-          <CheckCircle2 className="size-9 text-green-600" strokeWidth={1.7} />
-        )}
-        {status === "pending" && (
-          <Clock3 className="size-9 text-amber-600" strokeWidth={1.7} />
-        )}
-        {status === "failed" && (
-          <XCircle className="size-9 text-destructive" strokeWidth={1.7} />
-        )}
+        {status === "success" && <CheckCircle2 className="size-9 text-success" strokeWidth={1.7} />}
+        {status === "pending" && <Clock3 className="size-9 text-foreground" strokeWidth={1.7} />}
+        {status === "failed" && <XCircle className="size-9 text-destructive" strokeWidth={1.7} />}
       </div>
 
       <Badge
         variant="outline"
         className={cn(
-          status === "success" && "bg-green-500/10 text-green-600",
-          status === "pending" && "bg-amber-500/10 text-amber-600",
+          status === "success" && "bg-success/10 text-success",
+          status === "pending" && "bg-highlight/10 text-foreground",
           status === "failed" && "bg-destructive/10 text-destructive",
         )}
       >
@@ -70,9 +59,7 @@ export function PaymentStatusPanel({
 
       <h1 className="mt-3 text-xl font-bold tracking-tight">{copy.title}</h1>
 
-      <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-        {copy.description}
-      </p>
+      <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">{copy.description}</p>
 
       <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
         <Headset className="size-4" />

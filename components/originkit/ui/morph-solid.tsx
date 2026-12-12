@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { createSoftwareSolid } from "./morph-solid-software";
@@ -15,7 +16,10 @@ function createProgram(gl: WebGLRenderingContext) {
   const program = gl.createProgram();
   if (!program) return null;
 
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, productShader]] as const) {
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertexShader],
+    [gl.FRAGMENT_SHADER, productShader],
+  ] as const) {
     const shader = gl.createShader(type);
     if (!shader) {
       gl.deleteProgram(program);
@@ -57,7 +61,14 @@ export default function MorphSolid({
     if (!canvas) return;
     const parent = canvas.parentElement!;
     const chapter = canvas.closest("[data-scene-chapter]") ?? parent;
-    const gl = useSoftware ? null : canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, powerPreference: "low-power" });
+    const gl = useSoftware
+      ? null
+      : canvas.getContext("webgl", {
+          alpha: true,
+          antialias: false,
+          depth: false,
+          powerPreference: "low-power",
+        });
     const program = gl && createProgram(gl);
     const quad = program ? gl?.createBuffer() : null;
     if (gl && (!program || !quad)) {
@@ -71,7 +82,11 @@ export default function MorphSolid({
     if (gl && program && quad) {
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+        gl.STATIC_DRAW,
+      );
       const position = gl.getAttribLocation(program, "aPosition");
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
@@ -89,14 +104,14 @@ export default function MorphSolid({
     let frame = 0;
     let previous = 0;
     let clock = 0;
-    let scroll = hero ? 0 : .48;
+    let scroll = hero ? 0 : 0.48;
     let width = 1;
     let height = 1;
     let entrance = 0;
     let activePointer: { id: number; x: number } | null = null;
     let pointerX = 0;
     let pointerY = 0;
-    let yaw = form === "headphones" ? -.66 : -.42;
+    let yaw = form === "headphones" ? -0.66 : -0.42;
     let pitch = 0;
 
     function measure() {
@@ -106,7 +121,7 @@ export default function MorphSolid({
       const pixelScale = Math.min(1, Math.sqrt(305000 / (width * height)));
       canvas.width = Math.max(1, Math.round(width * pixelScale));
       canvas.height = Math.max(1, Math.round(height * pixelScale));
-      zoomValue = Math.min(hero && width > 570 ? 1.04 : .95, (width / height) * .91);
+      zoomValue = Math.min(hero ? 0.88 : 0.95, (width / height) * (hero ? 0.78 : 0.91));
       gl?.viewport(0, 0, canvas.width, canvas.height);
       gl?.uniform2f(resolution, canvas.width, canvas.height);
       gl?.uniform1f(zoom, zoomValue);
@@ -116,7 +131,7 @@ export default function MorphSolid({
       if (!visible) return;
       const bounds = chapter.getBoundingClientRect();
       scroll = hero
-        ? clamp(-bounds.top / Math.max(bounds.height * .85, 1), 0, 1)
+        ? clamp(-bounds.top / Math.max(bounds.height * 0.85, 1), 0, 1)
         : clamp((window.innerHeight - bounds.top) / (window.innerHeight + bounds.height), 0, 1);
     }
 
@@ -125,21 +140,24 @@ export default function MorphSolid({
       if (!visible || lost || document.hidden) return;
       frame = requestAnimationFrame(draw);
       if (previous && now - previous < 31) return;
-      const dt = previous ? Math.min((now - previous) / 1000, .06) : .016;
+      const dt = previous ? Math.min((now - previous) / 1000, 0.06) : 0.016;
       previous = now;
       clock += dt;
-      entrance = Math.min(1, entrance + dt / .86);
+      entrance = Math.min(1, entrance + dt / 0.86);
       const travel = hero
-        ? ease(scroll) * 1.24 - (1 - ease(entrance)) * (width < 560 ? .47 : .77)
-        : (ease(scroll) - .5) * 1.36;
-      const portrait = width < 560 ? .66 : 1;
-      const baseYaw = form === "headphones" ? -.66 : -.42;
-      yaw += (baseYaw - scroll * .72 + pointerX * .25 + turn.current - yaw) * Math.min(1, dt * 6);
-      pitch += (.13 + pointerY * .20 - pitch) * Math.min(1, dt * 6);
-      const x = travel * portrait + Math.sin(clock * .67) * .047 + (hero && width >= 420 && width < 570 ? .14 : 0);
-      const y = Math.sin(clock * 1.12) * .036 + scroll * .06;
-      const facing = yaw + Math.sin(clock * .85) * .10;
-      const roll = -.24 + scroll * .24;
+        ? ease(scroll) * 1.24 - (1 - ease(entrance)) * (width < 560 ? 0.26 : 0.32)
+        : (ease(scroll) - 0.5) * 1.36;
+      const portrait = width < 560 ? 0.66 : 1;
+      const baseYaw = form === "headphones" ? -0.66 : -0.42;
+      yaw += (baseYaw - scroll * 0.72 + pointerX * 0.25 + turn.current - yaw) * Math.min(1, dt * 6);
+      pitch += (0.13 + pointerY * 0.2 - pitch) * Math.min(1, dt * 6);
+      const x =
+        travel * portrait +
+        Math.sin(clock * 0.67) * 0.047 +
+        (hero && width >= 420 && width < 570 ? 0.14 : 0);
+      const y = Math.sin(clock * 1.12) * 0.036 + scroll * 0.06;
+      const facing = yaw + Math.sin(clock * 0.85) * 0.1;
+      const roll = -0.24 + scroll * 0.24;
       if (gl) {
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(origin, x, y);
@@ -168,12 +186,12 @@ export default function MorphSolid({
 
     function onMove(event: PointerEvent) {
       if (activePointer?.id === event.pointerId) {
-        turn.current = (turn.current + (event.clientX - activePointer.x) * .013) % (Math.PI * 2);
+        turn.current = (turn.current + (event.clientX - activePointer.x) * 0.013) % (Math.PI * 2);
         activePointer.x = event.clientX;
       } else if (event.pointerType === "mouse") {
         const rect = parent.getBoundingClientRect();
-        pointerX = clamp((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1);
-        pointerY = clamp((event.clientY - rect.top) / rect.height * 2 - 1, -1, 1);
+        pointerX = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+        pointerY = clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
       }
     }
     function onDown(event: PointerEvent) {
@@ -181,8 +199,13 @@ export default function MorphSolid({
       activePointer = { id: event.pointerId, x: event.clientX };
       canvas?.setPointerCapture(event.pointerId);
     }
-    function onUp() { activePointer = null; }
-    function onLeave() { pointerX = 0; pointerY = 0; }
+    function onUp() {
+      activePointer = null;
+    }
+    function onLeave() {
+      pointerX = 0;
+      pointerY = 0;
+    }
     function onLost() {
       lost = true;
       setRenderer(null);
@@ -221,17 +244,29 @@ export default function MorphSolid({
   }, [form, hero, useSoftware]);
 
   return (
-    <div className="studio-solid" data-ready={renderer !== null} data-renderer={renderer ?? undefined}>
-      <canvas key={String(useSoftware)} ref={ref} aria-hidden="true" />
+    <div
+      className="absolute inset-0 [&[data-ready=true]_canvas]:opacity-100"
+      data-ready={renderer !== null}
+      data-renderer={renderer ?? undefined}
+    >
+      <canvas
+        className="block size-full cursor-grab touch-pan-y opacity-0 motion-safe:transition-opacity motion-safe:duration-300 active:cursor-grabbing"
+        key={String(useSoftware)}
+        ref={ref}
+        aria-hidden="true"
+      />
       {renderer && (
-        <button
+        <Button
+          variant="outline"
           type="button"
-          className="studio-rotate"
+          className="absolute bottom-3 left-[6%] min-h-11 text-xs dark:bg-card"
           aria-label={`Rotate ${name} model`}
-          onClick={() => { turn.current = (turn.current + Math.PI / 3) % (Math.PI * 2); }}
+          onClick={() => {
+            turn.current = (turn.current + Math.PI / 3) % (Math.PI * 2);
+          }}
         >
           <RotateCw size={14} aria-hidden="true" /> <span>Rotate 3D study</span>
-        </button>
+        </Button>
       )}
     </div>
   );

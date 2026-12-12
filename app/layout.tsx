@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "./studio.css";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 
 const geistSans = Geist({
@@ -16,8 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Store | Better things for everyday life",
-  description:
-    "Shop thoughtfully chosen tech, clothing, home goods, and everyday essentials.",
+  description: "Shop thoughtfully chosen tech, clothing, home goods, and everyday essentials.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

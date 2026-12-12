@@ -16,16 +16,11 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
       variant={status === "CANCELLED" ? "destructive" : "outline"}
       className={cn(
         "shrink-0 border px-2.5 py-0.5 text-xs font-medium",
-        status === "PENDING" &&
-          "border-amber-500/20 bg-amber-500/10 text-amber-700",
-        status === "PROCESSING" &&
-          "border-blue-500/20 bg-blue-500/10 text-blue-700",
-        status === "SHIPPED" &&
-          "border-indigo-500/20 bg-indigo-500/10 text-indigo-700",
-        status === "DELIVERED" &&
-          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700",
-        status === "CANCELLED" &&
-          "border-red-500/20 bg-red-500/10 text-red-700",
+        status === "PENDING" && "border-highlight/20 bg-highlight/10 text-foreground",
+        status === "PROCESSING" && "border-primary/20 bg-primary/10 text-foreground",
+        status === "SHIPPED" && "border-chart-3/20 bg-chart-3/10 text-foreground",
+        status === "DELIVERED" && "border-success/20 bg-success/10 text-success",
+        status === "CANCELLED" && "border-destructive/20 bg-destructive/10 text-destructive",
       )}
     >
       {statusLabels[status]}
@@ -39,11 +34,11 @@ export function OrderStatusAccent({ status }: { status: OrderStatus }) {
       aria-hidden="true"
       className={cn(
         "h-8 w-1 rounded-full",
-        status === "PENDING" && "bg-amber-400",
-        status === "PROCESSING" && "bg-blue-400",
-        status === "SHIPPED" && "bg-indigo-400",
-        status === "DELIVERED" && "bg-emerald-500",
-        status === "CANCELLED" && "bg-red-400",
+        status === "PENDING" && "bg-highlight",
+        status === "PROCESSING" && "bg-primary",
+        status === "SHIPPED" && "bg-chart-3",
+        status === "DELIVERED" && "bg-success",
+        status === "CANCELLED" && "bg-destructive",
       )}
     />
   );

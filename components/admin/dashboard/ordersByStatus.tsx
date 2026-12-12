@@ -1,20 +1,13 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderStatusCount } from "@/types/order.type";
 
-    
-
 const statusColors: Record<string, string> = {
-  PENDING: "bg-amber-500",
-  PROCESSING: "bg-blue-500",
-  SHIPPED: "bg-violet-500",
-  DELIVERED: "bg-emerald-500",
-  CANCELLED: "bg-rose-500",
+  PENDING: "bg-highlight",
+  PROCESSING: "bg-primary",
+  SHIPPED: "bg-chart-3",
+  DELIVERED: "bg-success",
+  CANCELLED: "bg-destructive",
 };
 
 type OrdersByStatusProps = {
@@ -28,9 +21,7 @@ export function OrdersByStatus({ data }: OrdersByStatusProps) {
     <Card>
       <CardHeader>
         <CardTitle>Orders by Status</CardTitle>
-        <CardDescription>
-          Distribution of orders during this period
-        </CardDescription>
+        <CardDescription>Distribution of orders during this period</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-5">
@@ -41,11 +32,7 @@ export function OrdersByStatus({ data }: OrdersByStatusProps) {
             <div key={item.status} className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <div
-                    className={`size-2.5 rounded-full ${
-                      statusColors[item.status] ?? "bg-muted-foreground"
-                    }`}
-                  />
+                  <div className={cn("size-2.5 rounded-full", statusColors[item.status])} />
 
                   <span className="font-medium">
                     {item.status.charAt(0) + item.status.slice(1).toLowerCase()}
@@ -59,9 +46,7 @@ export function OrdersByStatus({ data }: OrdersByStatusProps) {
 
               <div className="h-2 overflow-hidden rounded-full bg-muted">
                 <div
-                  className={`h-full rounded-full ${
-                    statusColors[item.status] ?? "bg-muted-foreground"
-                  }`}
+                  className={cn("h-full rounded-full", statusColors[item.status])}
                   style={{ width: `${percentage}%` }}
                 />
               </div>

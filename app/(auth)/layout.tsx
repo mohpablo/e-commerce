@@ -1,17 +1,16 @@
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-muted/30 px-4 py-10">
-      {/* Subtle background decoration */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(0,0,0,0.05),transparent_40%)] dark:bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_40%)]"
-      />
+import { StoreLogo } from "@/components/common/storeLogo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
-      <div className="relative z-10 flex w-full justify-center">{children}</div>
-    </main>
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-svh flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex h-16 w-[92%] max-w-[1370px] items-center justify-between">
+          <StoreLogo />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="flex flex-1 items-center justify-center px-4 py-10">{children}</main>
+    </div>
   );
 }

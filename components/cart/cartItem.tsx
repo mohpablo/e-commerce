@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { getFirstError } from "@/helpers/errors";
 
 import Image from "next/image";
@@ -45,9 +46,10 @@ export function CartItemRow({ item }: { item: CartLine }) {
   }
 
   return (
-    <li className={`flex gap-4 py-6 ${pending ? "opacity-60" : ""}`}>
+    <li className={cn("flex gap-4 py-6", pending && "opacity-60")}>
       <Link
         href={`/products/${product.slug}`}
+        aria-label={`View ${product.name}`}
         className="relative aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:w-28"
       >
         {product.image ? (
@@ -56,13 +58,13 @@ export function CartItemRow({ item }: { item: CartLine }) {
             alt={product.image.alt ?? product.name}
             fill
             sizes="112px"
-            className={`object-cover ${soldOut ? "grayscale" : ""}`}
+            className={cn("object-cover", soldOut && "grayscale")}
           />
         ) : null}
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between gap-3">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <Link
               href={`/products/${product.slug}`}
@@ -74,35 +76,30 @@ export function CartItemRow({ item }: { item: CartLine }) {
               {formatPrice(product.price)}
             </p>
           </div>
-          <p className="font-semibold tabular-nums">
-            {formatPrice(item.lineTotal)}
-          </p>
+          <p className="font-semibold tabular-nums">{formatPrice(item.lineTotal)}</p>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="size-8 rounded-full"
+              className="size-9"
               disabled={pending || item.quantity <= 1}
               onClick={() => changeQuantity(item.quantity - 1)}
               aria-label="Decrease quantity"
             >
               <Minus className="size-4" />
             </Button>
-            <span
-              className="w-6 text-center text-sm tabular-nums"
-              aria-live="polite"
-            >
+            <span className="w-6 text-center text-sm tabular-nums" aria-live="polite">
               {item.quantity}
             </span>
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="size-8 rounded-full"
+              className="size-9"
               disabled={pending || soldOut || item.quantity >= product.stock}
               onClick={() => changeQuantity(item.quantity + 1)}
               aria-label="Increase quantity"
@@ -111,25 +108,16 @@ export function CartItemRow({ item }: { item: CartLine }) {
             </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            disabled={pending}
-            onClick={remove}
-          >
+          <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={remove}>
             <Trash2 className="size-4" />
             Remove
           </Button>
         </div>
 
         {soldOut ? (
-          <p className="text-sm text-destructive">
-            Sold out. Remove it to continue.
-          </p>
+          <p className="text-sm text-destructive">Sold out. Remove it to continue.</p>
         ) : item.quantity >= product.stock ? (
-          <p className="text-sm text-amber-600">Max available in your cart.</p>
+          <p className="text-sm text-foreground">Max available in your cart.</p>
         ) : null}
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
       </div>

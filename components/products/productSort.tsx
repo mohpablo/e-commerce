@@ -39,7 +39,7 @@ export function ProductSortSelect({
         router.push(`/products?${params.toString()}`);
       }}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger aria-label="Sort by" className={className}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

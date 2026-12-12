@@ -1,25 +1,22 @@
+import { StoreLogo } from "./storeLogo";
 import Link from "next/link";
 
 import { Separator } from "@/components/ui/separator";
 import { Category } from "@/types/category.type";
-
 
 type Props = {
   categories: Category[];
 };
 
 export function Footer({ categories }: Props) {
-  const link =
-    "text-sm text-muted-foreground transition-colors hover:text-foreground";
+  const link = "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
   return (
-    <footer className="studio-footer border-t">
-      <div className="studio-wrap py-14">
+    <footer className="bg-card border-t">
+      <div className="mx-auto w-[92%] max-w-[1370px] py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <Link href="/" className="studio-wordmark">
-              <span>store<i>.</i></span>
-            </Link>
+            <StoreLogo />
             <p className="mt-3 max-w-xs text-sm leading-6 text-muted-foreground">
               Thoughtfully selected products for everyday life.
             </p>
@@ -41,11 +38,7 @@ export function Footer({ categories }: Props) {
             <h3 className="text-sm font-semibold">Categories</h3>
             <div className="mt-4 flex flex-col gap-3">
               {categories.slice(0, 5).map((c) => (
-                <Link
-                  key={c.id}
-                  href={`/categories/${c.slug}`}
-                  className={link}
-                >
+                <Link key={c.id} href={`/categories/${c.slug}`} className={link}>
                   {c.name}
                 </Link>
               ))}

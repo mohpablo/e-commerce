@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { gsap } from "gsap";
@@ -10,19 +12,14 @@ type PasswordEyeInputProps = Omit<ComponentProps<typeof Input>, "type">;
 const UPPER_D = "M1 12C1 12 5 4 12 4C19 4 23 12 23 12";
 const LOWER_D = "M1 12C1 12 5 20 12 20C19 20 23 12 23 12";
 
-export function PasswordEyeInput({
-  id,
-  name,
-  disabled,
-  ...props
-}: PasswordEyeInputProps) {
-  const [visible, setVisible] = useState(true);
+export function PasswordEyeInput({ id, name, disabled, ...props }: PasswordEyeInputProps) {
+  const [visible, setVisible] = useState(false);
 
   const eyeRef = useRef<SVGGElement>(null);
   const upperRef = useRef<SVGPathElement>(null);
   const pupilRef = useRef<SVGGElement>(null);
 
-  const visibleRef = useRef(true);
+  const visibleRef = useRef(false);
   const aliveRef = useRef(true);
   const blinkDelayRef = useRef<gsap.core.Tween | null>(null);
   const resetDelayRef = useRef<gsap.core.Tween | null>(null);
@@ -57,12 +54,10 @@ export function PasswordEyeInput({
     aliveRef.current = true;
 
     // Scale around the eye center (SVG user-space coordinates)
-    gsap.set(pupil, { svgOrigin: "12 12" });
+    gsap.set(pupil, { svgOrigin: "12 12", opacity: 0, scaleY: 0 });
 
     xToRef.current = gsap.quickTo(pupil, "x", { duration: 0.2, ease: "power2.out" });
     yToRef.current = gsap.quickTo(pupil, "y", { duration: 0.2, ease: "power2.out" });
-
-    scheduleBlink();
 
     const handlePointerMove = (event: PointerEvent) => {
       resetDelayRef.current?.kill();
@@ -95,7 +90,6 @@ export function PasswordEyeInput({
       resetDelayRef.current?.kill();
       animRef.current?.kill();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleVisibility = () => {
@@ -138,10 +132,10 @@ export function PasswordEyeInput({
         name={name}
         type={visible ? "text" : "password"}
         disabled={disabled}
-        className={`pr-12 ${props.className ?? ""}`}
+        className={cn("h-11 pr-12", props.className)}
       />
 
-      <button
+      <Button
         type="button"
         onClick={toggleVisibility}
         disabled={disabled}
@@ -149,19 +143,21 @@ export function PasswordEyeInput({
         aria-label={visible ? "Hide password" : "Show password"}
         aria-controls={id}
         aria-pressed={visible}
-        className="absolute right-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+        variant="ghost"
+        size="icon-lg"
+        className="absolute right-1 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
       >
         <svg
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="size-6 text-blue-500"
+          className="size-5"
           aria-hidden="true"
         >
           <g ref={eyeRef}>
             <path
               ref={upperRef}
-              d={UPPER_D}
+              d={LOWER_D}
               stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
@@ -174,13 +170,13 @@ export function PasswordEyeInput({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <g ref={pupilRef}>
+            <g ref={pupilRef} opacity="0">
               <circle cx="12" cy="12" r="4" fill="currentColor" />
               <circle cx="13" cy="11" r="1" fill="var(--background)" />
             </g>
           </g>
         </svg>
-      </button>
+      </Button>
     </div>
   );
 }
