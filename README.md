@@ -70,25 +70,53 @@ node tests/run.mjs
 
 `node tests/run.mjs` runs the test files for auth, media signing, storefront logic and rendering, and checkout, stock, and payments. `npm run test:stock` runs only the stock test file.
 
-Without `TEST_DATABASE_URL`, the PostgreSQL fixture tests are skipped. To require them, first prepare an isolated test database or schema as described in the [test guide](tests/README.md), then run:
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f2ec81d17981f641018ee0c5a9caa53290298c406aa608d83456b367e474ef5a -->
+
+Without `TEST_DATABASE_URL`, the PostgreSQL fixture tests are skipped. The test runner does not build, seed, or apply migrations.
+
+### Run the PostgreSQL fixture tests
+
+Use a disposable PostgreSQL database with a dedicated schema such as `portfolio_test_cv`. The tests require a direct connection, create and clean up synthetic rows, and verify the database, schema, and search path before writing. A local database named `ecommerce_reservations_test` on `127.0.0.1` also works with the `public` schema. Keep fixture connections separate from the app's own schema.
+
+For the dedicated schema option, enter the direct URL in Bash with `schema=portfolio_test_cv` as the last query parameter. For example: `postgresql://USER:PASSWORD@HOST/DB_NAME?sslmode=require&schema=portfolio_test_cv`. Apply the checked-in migrations to the test schema before the first run and whenever new migrations are added:
 
 ```bash
-TEST_REQUIRE_DATABASE=1 node tests/run.mjs
+read -r -s -p 'Direct URL for the disposable test schema: ' TEST_DATABASE_URL
+printf '\n'
+export TEST_DATABASE_URL
+
+if [[ "$TEST_DATABASE_URL" == *'?schema=portfolio_test_cv' || "$TEST_DATABASE_URL" == *'&schema=portfolio_test_cv' ]]; then
+  DIRECT_URL="$TEST_DATABASE_URL" npx prisma migrate deploy --config prisma7.config.ts &&
+    TEST_REQUIRE_DATABASE=1 node tests/run.mjs
+else
+  printf 'Stop: put schema=portfolio_test_cv at the end of the test URL.\n' >&2
+fi
 ```
 
-The test guide also covers checks against existing data using a separate, read-only connection. The tests simulate Paymob responses and render selected React views; they do not exercise real provider transactions or browser journeys.
+If the test database already has the current migrations, run `TEST_REQUIRE_DATABASE=1 node tests/run.mjs` with the fixture URL still exported.
+
+### Check existing development data in read-only mode
+
+Set `TEST_READONLY_DATABASE_URL` to a direct URL for your existing development schema (usually `public`), preferably with a read-only database user. This optional check uses a read-only transaction to look for negative stock and multiple active reservations for the same shopper.
+
+```bash
+read -r -s -p 'Direct URL for the development schema: ' TEST_READONLY_DATABASE_URL
+printf '\n'
+export TEST_READONLY_DATABASE_URL
+node --import tsx --test tests/dev-database.test.ts
+```
+
+Unset `TEST_DATABASE_URL` and `TEST_READONLY_DATABASE_URL` when finished if you want subsequent runs to skip database checks. The tests simulate Paymob responses and render selected React views; they do not exercise real provider transactions or browser journeys.
 
 ## Deployment
 
 1. Configure the production app origin, provider credentials, and storage hostname. On Vercel, set `CRON_SECRET` for the cleanup schedule in [`vercel.json`](vercel.json).
-2. Apply migrations to the intended database as a separate release step: `npx prisma migrate deploy --config prisma7.config.ts`. For an existing database, follow the checklist below before deploying.
-3. Set the build command to:
+2. Apply migrations to the intended database as a separate release step: `npx prisma migrate deploy --config prisma7.config.ts`. For an existing database, follow the [migration checklist](#sync-an-existing-database) below before deploying.
+3. Use `npm run build` as the build command. It generates the Prisma client and compiles Next.js without applying migrations. Update any deployment that previously relied on the build to run migrations. On a self-hosted Node deployment, start the built app with `npm start`.
 
-   ```bash
-   npx prisma generate --config prisma7.config.ts && npx next build
-   ```
-
-   The repository’s current `npm run build` also invokes migrations and does not explicitly select the custom Prisma config. Use the command above to separate compilation from migrations. On a self-hosted Node deployment, start the built app with `npm start`.
+<!-- /coderabbit-ai-generated:v1 -->
 
 
 
