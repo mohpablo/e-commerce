@@ -1,5 +1,3 @@
-<!-- coderabbit-ai-generated:v1 -->
-
 # E-commerce project test suite
 
 Copy this `tests/` folder beside `package.json`. If you downloaded the stock-only pack, replace those copies of `tests/README.md` and `tests/stock-reservations.test.ts`. The suite targets repository revision `0ef4f06`. No package scripts or new dependencies are needed.

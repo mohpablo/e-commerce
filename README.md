@@ -1,58 +1,45 @@
-
-
 # Store — E-commerce Portfolio
 
-A full stack shop with a customer storefront, a role protected admin dashboard, and hosted Paymob checkout in EGP. Built with Next.js, TypeScript, PostgreSQL, and Prisma.
+A storefront and admin dashboard built with Next.js, TypeScript, PostgreSQL, and Prisma. Shoppers can browse products, keep a cart across sessions, and pay in EGP through hosted Paymob checkout. Admins manage inventory, orders, and payments that need review.
 
-**Live demo:** [Open the storefront](https://e-commerce-seven-ashen-54.vercel.app/)
+**[Open the live storefront](https://e-commerce-seven-ashen-54.vercel.app/)** · [Run locally](#run-locally) · [Run checks](#run-checks) · [Deploy](#deployment)
 
-## What you can do
+## Reviewer walkthrough
 
-| As a shopper | As an admin |
+1. **Browse:** Open the [catalog](https://e-commerce-seven-ashen-54.vercel.app/products), search for a product, try a sort option, and open a product detail page. No account is needed to browse.
+2. **Shop:** In a test environment, sign in with email or Google, add a product to your cart, and submit delivery details. Use Paymob test credentials to try checkout, then check the payment result and order history.
+3. **Operate:** With a local admin account, open `/admin` to edit inventory and product images, update an order’s fulfillment status, or inspect **Payments → Needs review**.
+
+## Engineering highlights
+
+| Decision | Where to start |
 | --- | --- |
-| Browse categories and search, sort, or page through the catalog. | Create and edit products and categories, manage product images, and archive products. |
-| Create an account, sign in with email or Google, and keep a cart across sessions. | Review orders, edit shipping details, and update fulfillment status. |
-| Enter delivery details, continue to Paymob, and check payment status and order history. | Browse customer and payment records and see revenue, recent orders, and low stock in the dashboard. |
+| **Price on the server.** Checkout totals are calculated in minor currency units. If the cart or price changes, the shopper has to review the new total. Each order item stores the product name and unit price at checkout. | [Pricing helper](helpers/checkoutPricing.ts), [checkout service](services/checkout/checkout.service.ts) |
+| **Reserve stock in a transaction.** Checkout rechecks the cart and decrements stock only when the expected price and quantity are available. Retrying the same checkout can reuse its order and payment session. | [Order repository](repositories/order.repository.ts), [concurrency tests](tests/stock-reservations.test.ts) |
+| **Confirm payment through a signed webhook.** The handler verifies the HMAC and checks the provider order ID, amount, and currency. Settlement consumes the reservation and updates the order and payment in one transaction. Successful payments that can’t safely settle an order go to admin review. The return page reads the signed-in shopper’s order from the database. | [Webhook route](app/api/webhooks/paymob/route.ts), [order service](services/order/order.service.ts), [payment review](#payment-review) |
 
-**Suggested walkthrough:** Start at `/`, search the catalog at `/products`, then open a product and add it to your cart after signing in. With Paymob test credentials configured, continue through `/checkout` and check the result and `/orders`. With an admin account, open `/admin` and follow the order from the dashboard to its detail page.
-
-## How it works
-
-- **Request flow:** Next.js pages and Server Actions call services, which handle validation and business rules. Repositories handle Prisma queries and database transactions.
-- **Checkout pricing:** The server calculates prices in minor currency units and asks the shopper to review the total if the cart or prices have changed. Order items store the product name and unit price at checkout.
-- **Payment confirmation:** Checkout binds the Paymob order ID to the local order. The webhook verifies the HMAC and checks the order binding, amount, and currency before updating a pending order and inserting a payment in one transaction. The result page reads the signed-in shopper’s order from the database.
-- **Catalog and media:** Search and pagination run in PostgreSQL. Product images are stored in Neon Object Storage and loaded through signed URLs.
-
-| Where to look | What’s there |
-| --- | --- |
-| [`app/`](app/) | Storefront, auth and admin routes, Server Actions, and the Paymob webhook |
-| [`services/`](services/) | Business rules and Zod validation |
-| [`repositories/`](repositories/) | Database queries and transactions |
-| [`components/`](components/) | Storefront, admin, and shared UI |
-| [`prisma/`](prisma/) | Schema, migrations, and optional demo data |
+Pages and Server Actions live in [`app/`](app/), business rules and Zod schemas in [`services/`](services/), and database queries and transactions in [`repositories/`](repositories/). Shared and feature UI live in [`components/`](components/). The [Prisma schema and migrations](prisma/) define the database.
 
 ## Run locally
 
-Use Node.js 24 and npm. Start with a disposable Neon Postgres database. To add demo images or browse products that already have images, also configure a Neon Object Storage bucket. Google credentials are needed for Google sign-in; Paymob test credentials are needed for checkout.
+Use **Node.js 24**, npm, and a disposable Neon Postgres database.
 
 ```bash
 npm ci
 cp .env.example .env
 ```
 
-Fill in `.env` before running the Prisma commands. Keep credentials out of Git.
+Fill in [`.env.example`](.env.example)’s settings in your local `.env` before running Prisma. Keep credentials out of Git. Begin with the database and session settings; configure external providers for the features you want to use.
 
-| Setting | What to use |
+| Feature | Environment variables |
 | --- | --- |
-| `DATABASE_URL` | Neon Postgres connection string for the app. |
-| `DIRECT_URL` | Optional direct database connection for Prisma CLI commands. When present, it takes precedence in the Prisma config. |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | A fresh secret and the app origin, such as `http://localhost:3000`. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Required only for the optional demo seed. Set an email and a password for the seed admin. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth credentials for the sign-in flow. |
-| `NEXT_PUBLIC_APP_URL` | The app base URL used for the Paymob return and webhook URLs. Use a publicly reachable HTTPS URL for end-to-end payment testing. |
-| `PAYMOB_BASE_URL`, `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_ID`, `PAYMOB_HMAC_SECRET` | Values for your Paymob test integration. The app appends `/v1/intention/` to the base URL and sets the notification path to `/api/webhooks/paymob`. |
-| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_STORAGE_BUCKET` | Endpoint, region, credentials, and bucket name for Neon Object Storage. Update [`next.config.ts`](next.config.ts) to allow your bucket’s image hostname. |
-| `CRON_SECRET` | Secret used to authenticate Vercel reservation cleanup requests. |
+| Database | `DATABASE_URL`: Neon Postgres connection string for the app. `DIRECT_URL`: optional direct connection for Prisma CLI commands; it takes precedence when set. Both should point to the same intended database. |
+| Sessions | `BETTER_AUTH_SECRET`: a fresh secret. `BETTER_AUTH_URL`: the app origin, such as `http://localhost:3000`. |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. |
+| Paymob checkout | `PAYMOB_BASE_URL`, `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_ID`, `PAYMOB_HMAC_SECRET`, and `NEXT_PUBLIC_APP_URL`. Use test credentials and a publicly reachable HTTPS origin for callback testing. The app sends Paymob requests to `/v1/intention/` on the configured base URL and receives notifications at `/api/webhooks/paymob`. |
+| Product images | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_STORAGE_BUCKET`. Configure these for uploads, demo images, or browsing existing stored images. Update the image host in [`next.config.ts`](next.config.ts) for your storage endpoint. |
+| Scheduled cleanup | `CRON_SECRET`: authenticates reservation cleanup requests. |
+| Optional seed | `ADMIN_EMAIL`, `ADMIN_PASSWORD`: credentials for the demo admin. |
 
 ```bash
 npx prisma generate --config prisma7.config.ts
@@ -60,53 +47,51 @@ npx prisma migrate deploy --config prisma7.config.ts
 npm run dev
 ```
 
-Open `http://localhost:3000`. A fresh database starts with an empty catalog. To add products without seeding, create an account through the app and have the database owner explicitly set that account’s role to `ADMIN` before signing in again.
+Open `http://localhost:3000`. The catalog starts empty. To add products without seeding, sign up, have the database owner grant that account the `ADMIN` role, then sign in again and open `/admin`.
 
-**Optional demo data:** `npx prisma db seed --config prisma7.config.ts` replaces existing commerce data, deletes stored product images referenced by that database, and provisions a demo admin. Use it only with a disposable private database and bucket. The seed requires both admin variables before it deletes anything. It leaves an existing admin unchanged and stops if the email belongs to an existing non-admin. Provision a separate admin for any shared deployment.
+### Optional demo data
 
-## Checks and deployment
+**Use a disposable private database and storage bucket.** The seed replaces commerce data, deletes stored product images referenced by that database, and provisions a demo admin. It requires both admin variables before deleting anything, leaves an existing admin unchanged, and stops if the email belongs to an existing shopper. Provision a separate admin for any shared deployment.
 
-Run lint and type checks after installing dependencies and generating the Prisma client:
+```bash
+npx prisma db seed --config prisma7.config.ts
+```
+
+## Run checks
+
+After installing dependencies and generating the Prisma client:
 
 ```bash
 npm run lint
 npx next typegen
 npx tsc --noEmit
+node tests/run.mjs
 ```
 
-### Run the tests
+`node tests/run.mjs` runs the test files for auth, media signing, storefront logic and rendering, and checkout, stock, and payments. `npm run test:stock` runs only the stock test file.
 
-The stock, checkout, and payment test suite uses `tsx` and Node's built-in test runner.
-
-Run the non-database checks from the project root:
+Without `TEST_DATABASE_URL`, the PostgreSQL fixture tests are skipped. To require them, first prepare an isolated test database or schema as described in the [test guide](tests/README.md), then run:
 
 ```bash
-npm ci
-npx prisma generate --config prisma7.config.ts
-npm run test:stock
+TEST_REQUIRE_DATABASE=1 node tests/run.mjs
 ```
 
-These checks cover Paymob webhook signatures and admin actions. If `TEST_DATABASE_URL` is unset, the PostgreSQL integration checks are skipped.
+The test guide also covers checks against existing data using a separate, read-only connection. The tests simulate Paymob responses and render selected React views; they do not exercise real provider transactions or browser journeys.
 
-To run the complete suite, create a disposable PostgreSQL database named `ecommerce_reservations_test` on `127.0.0.1` and apply the project migrations. The test runner refuses remote hosts and other database names.
+## Deployment
 
-```bash
-createdb ecommerce_reservations_test
-TEST_DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:5432/ecommerce_reservations_test?sslmode=disable"
-DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" \
-npx prisma migrate deploy --config prisma7.config.ts
-TEST_REQUIRE_DATABASE=1 TEST_DATABASE_URL="$TEST_DATABASE_URL" npm run test:stock
-```
+1. Configure the production app origin, provider credentials, and storage hostname. On Vercel, set `CRON_SECRET` for the cleanup schedule in [`vercel.json`](vercel.json).
+2. Apply migrations to the intended database as a separate release step: `npx prisma migrate deploy --config prisma7.config.ts`. For an existing database, follow the checklist below before deploying.
+3. Set the build command to:
 
-Replace `USER` and `PASSWORD` with credentials that can read and write the test database. The suite creates and cleans up synthetic users, carts, orders, and payments. It never uses `DATABASE_URL`, builds or seeds the app, or calls the real Paymob API.
+   ```bash
+   npx prisma generate --config prisma7.config.ts && npx next build
+   ```
 
-For deployment, configure the production origin, provider settings, and storage hostname. The current `npm run build` also runs database migrations. To apply migrations as a separate release step, use the explicit Prisma migration command above and set the build command to:
+   The repository’s current `npm run build` also invokes migrations and does not explicitly select the custom Prisma config. Use the command above to separate compilation from migrations. On a self-hosted Node deployment, start the built app with `npm start`.
 
-```bash
-npx prisma generate --config prisma7.config.ts && npx next build
-```
 
-For a self-hosted Node deployment, start the built app with `npm start`.
+
 
 ### Sync an existing database
 
