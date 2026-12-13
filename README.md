@@ -74,7 +74,31 @@ npx next typegen
 npx tsc --noEmit
 ```
 
-Stock, checkout, and payment integration tests require a disposable PostgreSQL database named `ecommerce_reservations_test` on `127.0.0.1` with migrations already applied. Set `TEST_DATABASE_URL` to that database and run `npm run test:stock`. The suite does not use the application's database URL or call Paymob.
+### Run the tests
+
+The stock, checkout, and payment test suite uses `tsx` and Node's built-in test runner.
+
+Run the non-database checks from the project root:
+
+```bash
+npm ci
+npx prisma generate --config prisma7.config.ts
+npm run test:stock
+```
+
+These checks cover Paymob webhook signatures and admin actions. If `TEST_DATABASE_URL` is unset, the PostgreSQL integration checks are skipped.
+
+To run the complete suite, create a disposable PostgreSQL database named `ecommerce_reservations_test` on `127.0.0.1` and apply the project migrations. The test runner refuses remote hosts and other database names.
+
+```bash
+createdb ecommerce_reservations_test
+TEST_DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:5432/ecommerce_reservations_test?sslmode=disable"
+DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" \
+npx prisma migrate deploy --config prisma7.config.ts
+TEST_REQUIRE_DATABASE=1 TEST_DATABASE_URL="$TEST_DATABASE_URL" npm run test:stock
+```
+
+Replace `USER` and `PASSWORD` with credentials that can read and write the test database. The suite creates and cleans up synthetic users, carts, orders, and payments. It never uses `DATABASE_URL`, builds or seeds the app, or calls the real Paymob API.
 
 For deployment, configure the production origin, provider settings, and storage hostname. The current `npm run build` also runs database migrations. To apply migrations as a separate release step, use the explicit Prisma migration command above and set the build command to:
 
